@@ -36,7 +36,7 @@ Docs show only the current state. Commit bodies show why a decision changed (see
    4. Use this step when no comment links a design section about the decision, and no changed design section is about it:
       - Report the sources that you read: the comment, the commits, and the pull requests, issues and comments.
       - Say that none of them links a design section about the decision. Do not say that no design section exists.
-      - Give each reason that is about the decision: from the `Why` of a commit, a pull request, an issue or a comment. If none is about it, say that the sources that you read do not give the reason.
+      - Give each reason that is about the decision: from the `Why` of a commit, a pull request, an issue or a comment. If none is about it, say that the sources that you read do not give the reason. In both cases, you can add an inference, as Report says.
 
 Do not use `git log --first-parent`. It hides the commits inside a merged PR.
 
@@ -49,6 +49,15 @@ Do not use `git log --first-parent`. It hides the commits inside a merged PR.
   - Commit: give its hash and author date. Use the date in the collector output. If it is missing, use `git show -s --format=%ad --date=short <hash>` if the commit is local. Otherwise, say that the date is unknown.
   - Pull request or issue: link its URL. For an issue comment or review comment, link the URL of that comment, not the discussion page.
 - A commit can have no reason or no `Cost:` line. In that case, say that you did not find it. Do not conclude that the author accepted or missed a downside. Do not give a guess from the diff as a fact.
+- The reader must be able to tell a reason that a source gives from a reason that you infer. You can add a reason that no source states, as an inference after the sources. This also applies when a source gives a different reason:
+  - Mark it with words that say that no source gives it, for example "My inference, no source gives this reason:".
+  - Cite each fact that it uses, as for a reason.
+  - For a fact from a doc, find the commit that added the text. Replace `<phrase>` with a quoted sentence of the fact, and `<path>` with the path of its file from the repo root. The text is in the file, so empty output means a wrong phrase or path:
+    ```bash
+    git log --format='%h %ad %s' --date=short -S <phrase> -- ':(top)<path>' | grep . || { echo "No commit added this text. Check the phrase and the path." >&2; false; }
+    ```
+    Give the hash and date of the oldest commit in the output. If that commit is later than the decision, say so.
+  - Do not give the inference as the reason of the author at that time.
 - Report each source that the script of step 5 marks as "not read" as not read, and each source that it marks as "not read in full" as read in part. Do this also when you found a design section.
 - For a commit whose pull request is "not confirmed", say that its pull request is not known. Report what you read from each candidate pull request apart from that.
 - Before you overturn a decision, give the user what you found. The maintainer decides.

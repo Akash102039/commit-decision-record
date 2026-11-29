@@ -16,20 +16,6 @@ An architecture decision record (ADR) keeps each decision in its own file. This 
 
 Use ADRs if people must read the decisions without Git, for example on a website for stakeholders. The full list of rejected approaches is in [Rejected approaches in docs/doc-rules.md](docs/doc-rules.md#rejected-approaches).
 
-## Contents
-
-The template gives:
-
-- `AGENTS.md`: hard conventions for AI assistants, and pointers to the docs and skills.
-- `CONTRIBUTING.md`: the formats and rules for commits, pull requests (PRs) and issues.
-- `docs/doc-rules.md`: what to document, where, and how to write it.
-- `docs/development.md`: setup, build, test, CI and branch protection.
-- `docs/design/`: the design rules, the glossary and the architecture.
-- `SECURITY.md`: how to report a vulnerability.
-- `.agents/skills/`: procedures for AI assistants (commit, PR, reviews, decision history).
-- `.github/`: issue templates, the PR template and the CI workflow.
-- `.github/rulesets/main.json` and `.githooks/pre-push`: two methods to protect `main`. A project keeps one of them.
-
 ## Use the template
 
 1. On GitHub, click **Use this template** and make a new repository. Clone it.
@@ -74,3 +60,17 @@ The template gives:
    - If the feature is unavailable, replace the reporting instructions in [`SECURITY.md`](SECURITY.md) with a private contact method.
 8. Replace this README with the usage docs of your project (see Where to write in [docs/doc-rules.md](docs/doc-rules.md)).
 9. Replace `LICENSE` if your project uses a different license or copyright holder.
+
+## Contents
+
+The template gives:
+
+- `AGENTS.md`: hard conventions for AI assistants, and pointers to the docs and skills.
+- `CONTRIBUTING.md`: the formats and rules for commits, pull requests (PRs) and issues.
+- `docs/doc-rules.md`: what to document, where, and how to write it.
+- `docs/development.md`: setup, build, test, CI and branch protection.
+- `docs/design/`: the design rules, the glossary and the architecture.
+- `SECURITY.md`: how to report a vulnerability.
+- `.agents/skills/`: procedures for AI assistants (commit, PR, reviews, decision history).
+- `.github/`: issue templates, the PR template and the CI workflow.
+- `.github/rulesets/main.json` and `.githooks/pre-push`: two methods to protect `main`. A project keeps one of them.

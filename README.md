@@ -4,10 +4,14 @@ A GitHub template repository for projects that people and AI coding agents build
 
 ## The problem
 
-- An AI agent reads the decision records in the tree, also the overturned ones. Old reasons go into its context, and the agent can act on them.
-- Months later, nobody knows why a line of code is the way it is. The reason was in a chat, a meeting or a closed browser tab.
+Code shows what a project does. It does not show why. Without the reason, a person or an AI agent can change a decision and break what it protected. An agent can also propose an option that the team rejected before.
 
-This template keeps the docs at the current state. It puts each reason in Git, in the same commit as the change.
+A decision record keeps the reason. Records in separate files have two common problems:
+
+- Old records stay in the repository. An AI agent searches the repository and reads them too, so it can act on an overturned decision.
+- A record is one more step after the change. People skip it, or the record gets out of step with the code.
+
+This template keeps each reason in the commit that makes the change. The docs show only the current state.
 
 ## How it works
 
@@ -39,8 +43,10 @@ An architecture decision record (ADR) keeps each decision in its own file. This 
 | Question | ADR | commit-decision-record |
 |---|---|---|
 | Where is the reason? | One file for each decision, for example in `docs/adr/` | The body of the commit that makes the change: `Why`, `Rejected`, `Cost`, `Evidence`, `Supersedes` |
-| What happens when a decision is overturned? | A new ADR. The old ADR is marked superseded and stays in the tree | A new commit with `Supersedes:`. The docs change to the new decision. The old reason stays only in Git history |
-| What does an AI agent read? | All ADRs in the tree, also the superseded ones | Only the current docs. The `trace-decision` skill searches history when somebody asks for a reason |
+| Where is the current decision? | Follow the chain of ADRs. One ADR can supersede or amend another | The docs. They show only the current state |
+| Which files must a change of a decision update? | The doc that describes the behavior, and a new ADR file | Only the doc. The reason goes into the commit message, which the change needs anyway |
+| What happens when a decision is overturned? | A new ADR. The old ADR is marked superseded and stays in the repository | A new commit with `Supersedes:`. The docs change to the new decision. The old reason stays only in Git history |
+| What does an AI agent read? | All ADRs in the repository, also the superseded ones | Only the current docs. The `trace-decision` skill searches history when somebody asks for a reason |
 | How does code point to its decision? | A link that somebody adds by hand | A comment next to the code links the design section. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Can the record and the change get out of step? | Yes. The ADR is a separate file | No. The reason is in the same commit as the change |
 

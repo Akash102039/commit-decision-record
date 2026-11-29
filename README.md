@@ -1,6 +1,36 @@
 # commit-decision-record
 
-A GitHub template repository for projects that people and AI coding agents build together. Each decision keeps its reason in the commit that makes it, and the docs show only the current state.
+A GitHub template repository for projects that people and AI coding agents build together. The docs show only the current decisions. The reason for each decision is in the commit that makes it.
+
+## The problem
+
+- An AI agent reads the decision records in the tree, also the overturned ones. Old reasons go into its context, and the agent can act on them.
+- Months later, nobody knows why a line of code is the way it is. The reason was in a chat, a meeting or a closed browser tab.
+
+This template keeps the docs at the current state. It puts each reason in Git, in the same commit as the change.
+
+## How it works
+
+### A commit holds its reason
+
+An excerpt of a real commit from this repo, 80dc651. It shows two of the decision fields:
+
+```text
+docs: add a Cost field for the accepted downsides of a decision
+
+Rejected: Name the field `Consequences` as in ADR templates — ADR consequences include the benefits too, and these overlap Why.
+Cost: The writer of a commit message checks one more field.
+```
+
+[Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format) gives all decision fields.
+
+### An agent finds the reason in Git history
+
+Ask an agent: "Why do commit messages have no `Status` field, as ADRs do?" The rules in CONTRIBUTING.md and docs/ do not answer it. The [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads the current docs first, then searches the history and cites each source. [A real report](https://github.com/c-w-z/commit-decision-record/issues/37#issuecomment-7267583468) answers the question from commit 80dc651 and gives its date. It also marks one point as an inference, and says that the commit behind that point is later than 80dc651.
+
+### The docs show only the current state
+
+When a commit changes a decision, it also changes the affected docs. When it overturns a decision, it also adds `Supersedes:`. The old reason stays only in Git history. An agent reads it only when somebody asks for a reason.
 
 ## Compared with ADR
 

@@ -65,7 +65,7 @@ Fill every section of [.github/pull_request_template.md](.github/pull_request_te
 
 ## Issues
 
-Use a template in `.github/ISSUE_TEMPLATE/` and fill every field. Give the facts that a stranger needs to reproduce the problem or to judge the request.
+Use a template in `.github/ISSUE_TEMPLATE/`. Complete all required fields. Complete optional fields only when they apply. Give the facts that a stranger needs to reproduce the problem or to judge the request.
 
 ## Before you commit
 

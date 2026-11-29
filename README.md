@@ -44,7 +44,7 @@ An architecture decision record (ADR) keeps each decision in its own file. This 
 |---|---|---|
 | Where is the reason? | One file for each decision, for example in `docs/adr/` | The body of the commit that makes the change: `Why`, `Rejected`, `Cost`, `Evidence`, `Supersedes` |
 | Where is the current decision? | Follow the chain of ADRs. One ADR can supersede or amend another | The docs. They show only the current state |
-| Which files must a change of a decision update? | The doc that describes the behavior, and a new ADR file | Only the doc. The reason goes into the commit message, which the change needs anyway |
+| Which docs must a change of a decision update? | The docs that describe the behavior, and a new ADR file | The docs that describe the behavior. The reason goes into the commit message, which the change needs anyway |
 | What happens when a decision is overturned? | A new ADR. The old ADR is marked superseded and stays in the repository | A new commit with `Supersedes:`. The docs change to the new decision. The old reason stays only in Git history |
 | What does an AI agent read? | All ADRs in the repository, also the superseded ones | Only the current docs. The `trace-decision` skill searches history when it is needed ([History in CONTRIBUTING.md](CONTRIBUTING.md#history)) |
 | How does code point to its decision? | A link that somebody adds by hand | A comment next to the code links the design section. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |

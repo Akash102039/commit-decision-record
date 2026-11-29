@@ -20,7 +20,7 @@ Each fact has one source. Put the source where a change to the fact always touch
 | Rules | [Rules](design/overview.md#rules) | All | The guarantees and technical rules that no change can break, and how each rule is enforced | Details of mechanisms |
 | Design | `docs/design/` | Contributors | Mechanisms, decisions, current reasons, accepted costs, rejected options | Methods, fields, call sequences |
 | Glossary | [Glossary](design/GLOSSARY.md) | All | Design terms and their code names | Explanations of mechanisms |
-| Usage | `README.md` | Users | Install, start, stop, settings, update | Architecture, development process |
+| Usage | `README.md` | Users | — | Architecture, development process |
 | Development | `docs/development.md` | Contributors and AI | What a contributor must do by hand: complete commands to build, run and check, the folder map, how to reproduce and fix a failed CI job, the branch protection setup | Design reasons, content that a config file or script already gives, behavior that tools handle automatically |
 | Parameters | The `--help` text of programs and scripts | Contributors and AI | What each parameter does, its default value, examples | — |
 | Contribution rules | `CONTRIBUTING.md` | Contributors and AI | Formats and procedures for commits, PRs and issues, the checks before a commit, and why its rules reject other options (Rejected approaches) | How to write docs (this file) |

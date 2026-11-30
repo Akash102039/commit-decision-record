@@ -17,7 +17,7 @@ This template keeps each reason in the commit that makes the change. The docs sh
 
 ### A commit holds its reason
 
-An excerpt of a real commit from this repo, 80dc651. It shows two of the decision fields:
+An excerpt of a real commit from this repo, [80dc651](https://github.com/c-w-z/commit-decision-record/commit/80dc651). It shows two of the decision fields:
 
 ```text
 docs: add a Cost field for the accepted downsides of a decision
@@ -30,7 +30,7 @@ Cost: The writer of a commit message checks one more field.
 
 ### An agent finds the reason in Git history
 
-Ask an agent: "Why do commit messages have no `Status` field, as ADRs do?" The rules in CONTRIBUTING.md and docs/ do not answer it. The [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads the current docs first, then searches the history and cites each source. [A real report](https://github.com/c-w-z/commit-decision-record/issues/37#issuecomment-7267583468) answers the question from commit 80dc651 and gives its date. It also marks one point as an inference, and says that the commit behind that point is later than 80dc651.
+Ask an agent: "Why do commit messages have no `Status` field, as ADRs do?" The rules in CONTRIBUTING.md and docs/ do not answer it. The [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads the current docs first, then searches the history and cites each source. [A real report](https://github.com/c-w-z/commit-decision-record/issues/37#issuecomment-7267583468) answers the question from commit [80dc651](https://github.com/c-w-z/commit-decision-record/commit/80dc651) and gives its date. It also marks one point as an inference, and says that the commit behind that point is later than 80dc651.
 
 ### The docs show only the current state
 

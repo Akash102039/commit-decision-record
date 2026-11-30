@@ -42,7 +42,7 @@ An architecture decision record (ADR) keeps each decision in its own file. This 
 
 | Question | ADR | commit-decision-record |
 |---|---|---|
-| Where is the reason? | One file for each decision, for example in `docs/adr/` | The body of the commit that makes the change: `Why`, `Rejected`, `Cost`, `Evidence`, `Supersedes` |
+| Where is the reason? | One file for each decision, for example in `docs/adr/` | The body of the commit that makes the change (see [Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format)) |
 | Where is the context of a decision? | A Context section that the author writes | The repository at the commit shows the code and docs at that time. The commit message gives the reason and the facts that the diff does not show (see [Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format)) |
 | Where is the current decision? | Follow the chain of ADRs. One ADR can supersede or amend another | The docs. They show only the current state |
 | Which docs must a change of a decision update? | The docs that describe the behavior, and a new ADR file | The docs that describe the behavior. The reason goes into the commit message, which the change needs anyway |

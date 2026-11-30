@@ -54,6 +54,12 @@ The full list of rejected approaches is in [Rejected approaches in docs/doc-rule
 
 ## Who it is for
 
+Use this template if:
+
+- AI coding agents work in the repository: they write, change or review code, with or without people.
+- You want to keep the reason for each decision, and you do not want to spend time on separate records.
+- You can merge each PR with a merge commit, not with **Squash and merge** or **Rebase and merge**. [Rejected approaches in CONTRIBUTING.md](CONTRIBUTING.md#rejected-approaches) gives the reasons.
+
 Use ADRs if people must read the decisions without Git, for example on a website for stakeholders.
 
 ## Quick start

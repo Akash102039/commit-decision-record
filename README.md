@@ -104,6 +104,8 @@ Use ADRs if people must read the decisions without Git, for example on a website
    gh api -X PATCH repos/{owner}/{repo} -F allow_squash_merge=false -F allow_rebase_merge=false -f merge_commit_title=PR_TITLE -f merge_commit_message=BLANK
    ```
 
+   Optional: enable **Automatically delete head branches** in **Settings** → **General** → **Pull Requests**. GitHub attempts to delete an eligible head branch after its pull request merges. For pull requests from forks, the setting must be enabled on the fork and the person merging needs write access to that fork; branch protection or repository rules can also prevent deletion. See [Managing the automatic deletion of branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches).
+
 4. Choose how to protect `main`. Follow the `TEMPLATE:` comment in Branch protection in `docs/development.md`, then do the steps of the method that you keep:
    - Public repo, or private repo on a paid GitHub plan: use the ruleset.
    - Private repo on GitHub Free: use the Git hook. GitHub Free does not enforce rulesets in private repos.

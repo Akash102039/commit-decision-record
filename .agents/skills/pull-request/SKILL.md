@@ -36,7 +36,7 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## After you open
 
-1. For a PR, write the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Run the cold-read check on the draft, then post it. The approval to open the PR covers this comment.
+1. For a PR, post the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Write it and run the cold-read check on it before you open the PR. Ask the user for both actions in one request: to open the PR and to post the comment.
 2. Report the PR or issue number and the branch.
 
 ## Before the merge

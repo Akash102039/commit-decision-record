@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { collect, findReferences, realGit, trimBody } from './collect-lib.mjs';
 
 const script = fileURLToPath(new URL('./collect.mjs', import.meta.url));
@@ -379,6 +379,30 @@ test('GitHub: a merge commit of a stack does not confirm a lower pull request of
   assert.match(result.stdout, new RegExp(`^=== pull request of commit ${insideNewDesign}\\n--- pull request: not confirmed: #5 merged as the landing commit ${landingNew}, but its commit list does not hold this commit$`, 'm'));
   assert.match(result.stdout, new RegExp(`^=== pull request of commit ${landingNew}\\n--- pull request: not confirmed: #5 merged as this commit, but the second parent of the commit, ${insideNewDesign}, is not its head$`, 'm'));
   assert.match(result.stdout, /^=== candidate pull request #5$/m);
+});
+
+// In a clone of depth 1, Git shows the merge commit of the stack as a commit without parents.
+test('GitHub: in a shallow clone, a merge commit of a stack does not confirm a lower pull request of the stack', () => {
+  const shallowDir = mkdtempSync(join(tmpdir(), 'trace-decision-shallow-'));
+  try {
+    gitIn(mergeDir, 'branch', '-f', 'stack-landing', landingNew);
+    gitIn(shallowDir, 'clone', '-q', '--depth', '1', '--branch', 'stack-landing', pathToFileURL(mergeDir).href, '.');
+    const pullRequest = { title: 'Lower', html_url: 'https://github.com/o/r/pull/5', body: '', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: landingNew, head: { sha: insideNew } };
+    const result = collect({
+      args: ['a.txt', '2', '2'],
+      git: realGit(shallowDir),
+      gh: fakeGh([
+        ['repo view', 'o/r\n'],
+        [`api --paginate repos/o/r/commits/${landingNew}/pulls`, '[5]\n'],
+        ['api --paginate repos/o/r/pulls/5/commits', commitLine(insideNew, 'feat: add the feature line')],
+        ['api repos/o/r/pulls/5', JSON.stringify(pullRequest)],
+      ]),
+    });
+    assert.equal(result.code, 2, result.stdout);
+    assert.match(result.stdout, new RegExp(`^=== pull request of commit ${landingNew}\\n--- pull request: not confirmed: #5 merged as this commit, but the second parent of the commit, ${insideNewDesign}, is not its head$`, 'm'));
+  } finally {
+    rmSync(shallowDir, { recursive: true, force: true });
+  }
 });
 
 test('GitHub: the script does not confirm a pull request when GitHub gives only part of its commits', () => {

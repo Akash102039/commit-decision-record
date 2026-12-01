@@ -406,12 +406,15 @@ function readPullRequest(gh, repo, number) {
 
 // Returns the second parent of a commit, which is the head of the branch that a merge commit merged.
 // The head is undefined for a commit with one parent or none, for example a squash commit.
+// A shallow clone shows a boundary commit without parents, so the script reads the parent headers of
+// the commit object.
 // Not tested (#75): the merge commits of a merge queue. GitHub makes them on temporary branches, from the
 // base branch, the pull requests before it in the queue and the pull request. If the second parent of
 // such a merge commit is not the head of its pull request, the script does not confirm the pull request.
 function mergedHead(git, hash) {
   try {
-    return { head: git(['rev-list', '--parents', '-n', '1', hash]).trim().split(' ')[2] };
+    const headers = git(['cat-file', 'commit', hash]).replace(/\r/g, '').split('\n\n')[0];
+    return { head: [...headers.matchAll(/^parent ([0-9a-f]+)$/gm)][1]?.[1] };
   } catch (error) {
     return { error: errorText(error) };
   }

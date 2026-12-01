@@ -12,7 +12,7 @@ It also prints the landing commit of each commit: the commit on the first-parent
 origin/HEAD, or of HEAD if origin/HEAD is not set, that brought the commit in. A commit on that
 line, for example a squash commit, is its own landing commit. A merge commit on that line is the
 landing commit of the commits that it merged. A landing commit that is not a commit of the lines
-gets its own block, with its design doc diff against its first parent.
+gets its own block. For a merge commit on that line, the design doc diff is against its first parent.
 It uses gh to read the pull request of each commit and landing commit. This includes the body,
 the commit messages and author dates, the design doc diff, and the issues and comments that the
 pull request and its commits name. A pull request belongs to a commit if the commit is in its
@@ -222,18 +222,36 @@ function run(args, git, gh) {
     out.push(error ? `--- ${source}: not read: ${error}` : `--- ${source}: read`);
   };
 
-  let line;
+  let firstParent;
   if ([...linesOfCommit.keys()].some((hash) => hash !== NOT_COMMITTED)) {
-    line = readFirstParentLine(git);
+    firstParent = readFirstParentLine(git);
     out.push('=== first-parent line');
-    if (line.error) status('first-parent line', line.error);
-    else out.push(`--- first-parent line: read, ${line.ref}`);
+    if (firstParent.error) status('first-parent line', firstParent.error);
+    else out.push(`--- first-parent line: read, ${firstParent.ref}`);
     out.push('');
   }
 
-  const commits = [];
-  // The landing commits that are not commits of the lines, with their lines and the commits that they merged.
+  // The landing commit of each commit, and the lines and commits of each landing commit that merged other commits.
+  const landingOfCommit = new Map();
   const landings = new Map();
+  for (const [hash, numbers] of linesOfCommit) {
+    if (hash === NOT_COMMITTED || firstParent.error) continue;
+    try {
+      const landing = landingOf(git, firstParent, hash);
+      landingOfCommit.set(hash, { landing });
+      if (landing === null || landing === hash) continue;
+      if (!landings.has(landing)) landings.set(landing, { numbers: [], merged: [] });
+      landings.get(landing).numbers.push(...numbers);
+      landings.get(landing).merged.push(hash);
+    } catch (error) {
+      landingOfCommit.set(hash, { error: errorText(error) });
+    }
+  }
+  // The diff of a merge commit on the first-parent line against its first parent holds the whole pull request.
+  // The combined diff of git show leaves out each file that matches one parent.
+  const base = (hash) => (firstParent.merges?.has(hash) ? `${hash}^1` : undefined);
+
+  const commits = [];
   for (const [hash, numbers] of linesOfCommit) {
     numbers.sort((a, b) => a - b);
     if (hash === NOT_COMMITTED) {
@@ -241,28 +259,23 @@ function run(args, git, gh) {
       continue;
     }
     out.push(`=== commit ${hash}`, `lines: ${ranges(numbers)}`);
-    if (!line.error) {
-      try {
-        const landing = landingOf(git, line, hash);
-        if (landing === hash) out.push('landing commit: this commit');
-        else if (landing === null) out.push(`landing commit: none, the commit is not on ${line.ref}`);
-        else {
-          out.push(`landing commit: ${landing}`);
-          if (!landings.has(landing)) landings.set(landing, { numbers: [], merged: [] });
-          landings.get(landing).numbers.push(...numbers);
-          landings.get(landing).merged.push(hash);
-        }
-      } catch (error) {
-        status('landing commit', errorText(error));
-      }
+    const found = landingOfCommit.get(hash);
+    if (found?.error) status('landing commit', found.error);
+    else if (found) {
+      const { landing } = found;
+      if (landing === hash) out.push('landing commit: this commit');
+      else if (landing === null) out.push(`landing commit: none, the commit is not on ${firstParent.ref}`);
+      else out.push(`landing commit: ${landing}`);
     }
-    commits.push({ hash, message: readLocalCommit(git, hash, undefined, out, status) });
+    if (landings.has(hash)) out.push(`commits of the lines: ${landings.get(hash).merged.join(', ')}`);
+    commits.push({ hash, message: readLocalCommit(git, hash, base(hash), out, status) });
   }
 
   for (const [hash, { numbers, merged }] of landings) {
+    if (linesOfCommit.has(hash)) continue;
     numbers.sort((a, b) => a - b);
     out.push(`=== landing commit ${hash}`, `lines: ${ranges(numbers)}`, `commits of the lines: ${merged.join(', ')}`);
-    commits.push({ hash, message: readLocalCommit(git, hash, `${hash}^1`, out, status) });
+    commits.push({ hash, message: readLocalCommit(git, hash, base(hash), out, status) });
   }
 
   if (github && commits.length > 0 && readGitHub(gh, commits, out, maxReferences)) incomplete = true;
@@ -303,7 +316,7 @@ function readLocalCommit(git, hash, base, out, status) {
 }
 
 // The landing commits are on the first-parent line of the default branch: origin/HEAD if it is set, else HEAD.
-// Returns the ref and the position of each commit on the line, the newest first.
+// Returns the ref, the position of each commit on the line, the newest first, and the merge commits on the line.
 function readFirstParentLine(git) {
   let ref = 'HEAD';
   try {
@@ -312,8 +325,13 @@ function readFirstParentLine(git) {
     // origin/HEAD is not set. The status line names the ref that the script used.
   }
   try {
-    const hashes = lines(git(['rev-list', '--first-parent', ref]));
-    return { ref, position: new Map(hashes.map((hash, i) => [hash, i])) };
+    // --parents prints each commit with its parents, so a line with more than two hashes is a merge commit.
+    const rows = lines(git(['rev-list', '--first-parent', '--parents', ref])).map((row) => row.split(' '));
+    return {
+      ref,
+      position: new Map(rows.map(([hash], i) => [hash, i])),
+      merges: new Set(rows.filter((row) => row.length > 2).map(([hash]) => hash)),
+    };
   } catch (error) {
     return { ref, error: errorText(error) };
   }
@@ -321,12 +339,12 @@ function readFirstParentLine(git) {
 
 // Returns the landing commit of hash: hash if it is on the line, else the oldest commit of the line
 // that has hash in its history, or null if no commit of the line has it.
-function landingOf(git, line, hash) {
-  if (line.position.has(hash)) return hash;
+function landingOf(git, firstParent, hash) {
+  if (firstParent.position.has(hash)) return hash;
   let landing = null;
-  for (const descendant of lines(git(['rev-list', '--ancestry-path', `${hash}..${line.ref}`]))) {
-    const position = line.position.get(descendant);
-    if (position !== undefined && (landing === null || position > line.position.get(landing))) landing = descendant;
+  for (const descendant of lines(git(['rev-list', '--ancestry-path', `${hash}..${firstParent.ref}`]))) {
+    const position = firstParent.position.get(descendant);
+    if (position !== undefined && (landing === null || position > firstParent.position.get(landing))) landing = descendant;
   }
   return landing;
 }

@@ -25,6 +25,8 @@ let insideNew;
 let landingNew;
 let insideOld;
 let landingOld;
+let insideConflict;
+let landingConflict;
 
 function gitIn(cwd, ...args) {
   return execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
@@ -105,6 +107,17 @@ before(() => {
   insideOld = commitIn(mergeDir, 'feat: add the old line\n\nWhy: reason of the old commit');
   mergeGit('checkout', '-q', 'main');
   landingOld = mergeIn(mergeDir, 'old', 'Merge pull request #6 from o/old');
+  // A merge with a conflict: its resolution writes line 1 of e.txt, and line 2 comes from the pull request.
+  mergeGit('checkout', '-q', '-b', 'conflict');
+  writeIn(mergeDir, 'e.txt', 'branch one\nbranch two\n');
+  writeIn(mergeDir, 'docs/design/conflict.md', 'The design of the conflicting pull request.\n');
+  insideConflict = commitIn(mergeDir, 'feat: add e on the branch');
+  mergeGit('checkout', '-q', 'main');
+  writeIn(mergeDir, 'e.txt', 'main one\nmain two\n');
+  commitIn(mergeDir, 'feat: add e on main');
+  assert.throws(() => mergeGit('merge', '-q', '--no-ff', 'conflict'));
+  writeIn(mergeDir, 'e.txt', 'resolved one\nbranch two\n');
+  landingConflict = commitIn(mergeDir, 'Merge pull request #7 from o/conflict');
   mergeGit('checkout', '-q', '-b', 'work');
   writeIn(mergeDir, 'c.txt', 'work line\n');
   commitIn(mergeDir, 'feat: add the work line');
@@ -244,6 +257,15 @@ test('a commit that is not on the first-parent line has no landing commit', () =
   const result = run(mergeDir, 'c.txt', '1', '1');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^landing commit: none, the commit is not on origin\/main$/m);
+});
+
+test('a merge commit that is a commit of the lines gets one block, with its diff against the first parent', () => {
+  const result = run(mergeDir, 'e.txt', '1', '2');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(`^=== commit ${insideConflict}\\nlines: 2\\nlanding commit: ${landingConflict}$`, 'm'));
+  assert.match(result.stdout, new RegExp(`^=== commit ${landingConflict}\\nlines: 1\\nlanding commit: this commit\\ncommits of the lines: ${insideConflict}$`, 'm'));
+  assert.equal(result.stdout.match(new RegExp(`^=== (?:landing )?commit ${landingConflict}$`, 'gm')).length, 1);
+  assert.match(result.stdout, new RegExp(`^=== commit ${landingConflict}\\n(?:(?!===).*\\n)*? {4}\\+The design of the conflicting pull request\\.$`, 'm'));
 });
 
 // A fake gh. Each reply belongs to the first prefix that the joined arguments start with.

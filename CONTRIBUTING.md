@@ -11,9 +11,9 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 
 - Work on a feature branch. `main` accepts changes only through a PR (see [Branch protection](docs/development.md#branch-protection)).
 - One PR holds one group of decisions that a reviewer can judge alone. If a PR holds two groups, split it into two PRs.
-- The maintainer merges a PR with a merge commit.
-- Before the merge, you can amend, reorder and split the commits of a PR branch, for example to fix the commit structure after a review. Then update the PR with `git push --force-with-lease`. Do not force-push `main`, and do not rewrite the commits that are in `main`.
-- If your PR branch has a conflict with `main`, rebase the branch on the latest `main`. Then update the PR with `git push --force-with-lease`. Do not merge `main` into the branch.
+- The maintainer merges a PR with a squash merge or a merge commit. With both, the PR title becomes the subject and the PR body becomes the message of the commit that goes into `main`. This commit is the landing commit of the PR.
+- To fix a conflict with `main`, merge `main` into the PR branch, or rebase the branch on `main`. After a rebase, update the PR with `git push --force-with-lease`.
+- Do not force-push `main`, and do not rewrite the commits that are in `main`.
 
 ## Commits
 
@@ -88,9 +88,6 @@ AI assistants search history with the skill `trace-decision`. They use it only w
 
 | Approach | Why not |
 |---|---|
-| Squash merge | The commits of a PR and their `Why` become one commit. Moves and rewrites can then not be traced apart |
-| Rebase merge | It keeps the commits, but their hashes change, and the PR boundary disappears. A merge commit keeps the boundary and the hashes |
-| Merge `main` into a PR branch to fix a conflict | The PR commits go into `main` as they are, so this merge commit stays in the history. It adds a branch that has no relation to a decision. A rebase changes hashes too, but those commits are not in `main` before the PR merges |
-| Never rewrite pushed commits | A review can find a commit that breaks the rules in [Commits](#commits), for example a move and a rewrite in one commit. A new commit cannot split it. Only the commits in `main` must keep their hashes, and the commits of a PR branch are not in `main` before the merge |
+| Rebase merge | It puts each commit of a PR on the first-parent line of `main` without the PR body. Then the landing commits do not hold the reason of the PR |
 | `Design: <doc>#<section>` line in the commit body | Nobody can change the line after the commit, but a heading can change, so the link breaks. A comment next to the code links the design section, and anybody can fix the comment when the heading changes. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Do not repeat in the commit body a reason that a doc gives | A commit body is dated history and does not change. The doc gives the current reason, so the two do not compete. [Message format](#message-format) gives the commit body the `Rejected` and `Cost` fields, and the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads them there |

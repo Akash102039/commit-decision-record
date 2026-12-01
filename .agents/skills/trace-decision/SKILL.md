@@ -31,7 +31,11 @@ Docs show only the current state. Commit bodies show why a decision changed (see
       ```
       If the script exits with 1, fix the input. If it exits with 2, each status line `--- <source>: not read` marks one source that you did not read. A line `--- <source>: not read in full` marks a source that you read only in part. A line `--- pull request: not confirmed` means that the script could not confirm which pull request contains the commit. The evidence of such a pull request can still be in a `candidate pull request` block. A line `--- github: not read` means that the script read only Git. Only these status lines give the status. The text from Git and GitHub has 4 spaces before each line. The other sources in the same block are read.
       If the line `--- references: not read` names a reference that can explain the decision, run the script again with a larger `--max-references`.
-   3. Judge each block, the landing commits first. The message of a landing commit gives the reason of the change as it merged. After a squash merge or a merge commit, it holds the pull request description. A merge commit can have only a subject. Then the commits inside its pull request hold the reasons.
+   3. Judge each block, the landing commits first. The reason of a pull request is in two places: the message of its landing commit, and its description in the pull request block. With the merge setting `PR_BODY`, the merge copies the description into the landing commit message.
+      - If the landing commit message has only a subject, the description gives the reason of the pull request. The description can have changed after the merge.
+      - If both give a reason, compare only the parts about the decision: the `Why` section and the `Rejected` and `Cost` lines. A difference in the other sections, for example Validations or Checks, does not matter. If the reasons differ, give both and the difference. The landing commit message is the text at the merge, and the person who merged can have changed it. The description can have changed after the merge. Do not choose one.
+      - If the script did not read GitHub and the landing commit message has only a subject, say that you did not read the description.
+
       A commit inside a pull request gives a reason at a point inside the pull request: a commit whose landing commit is a different commit, and each commit in a pull request block. A later commit of the same pull request can undo that choice. Compare such a reason with the landing commit and with the final change.
       A commit or a pull request can also do more than the decision in the code. Its `Why` and its changed design sections can be about a different decision. If a changed section is about the decision, follow it with step 2 (Find the history of a doc section). Follow a reference that explains the decision. You do not need to read every source that a pull request names.
       A `candidate pull request` block holds a pull request that the script could not confirm for a commit. Its evidence can be about a different change. If you give a reason from it, say that the pull request is not confirmed.
@@ -46,6 +50,7 @@ Read the first-parent line first. `git log --first-parent` and `git blame --firs
 
 - Keep the current reason and accepted costs (from the docs) separate from the reason and costs at that time (from commits).
 - Keep a reason from a commit inside a pull request separate from the reason of its landing commit. Say that it is a reason at a point inside the pull request.
+- For the reason of a pull request, say if it comes from the landing commit message or from the description.
 - If the question is about a downside, say if a design doc or a `Cost:` line lists it.
 - Cite each reason and cost by source:
   - Design doc: link the section. For a code comment, give its file path and line.

@@ -94,6 +94,10 @@ before(() => {
   mergeGit('checkout', '-q', '-b', 'feature');
   writeIn(mergeDir, 'a.txt', 'base\nfeature line\n');
   insideNew = commitIn(mergeDir, 'feat: add the feature line\n\nWhy: reason inside the pull request');
+  // A second commit of the pull request changes a design doc. Only the diff of the merge commit against
+  // its first parent shows it: the combined diff of a merge without a conflict leaves the file out.
+  writeIn(mergeDir, 'docs/design/architecture.md', 'The design of the feature.\n');
+  commitIn(mergeDir, 'docs: describe the feature');
   mergeGit('checkout', '-q', 'main');
   landingNew = mergeIn(mergeDir, 'feature', 'feat: add the feature line (#5)\n\nWhy: reason of the pull request');
   mergeGit('checkout', '-q', '-b', 'old');
@@ -218,6 +222,7 @@ test('a line from a merged pull request shows the merge commit as its landing co
   assert.match(result.stdout, /^ {4}Why: reason inside the pull request$/m);
   assert.match(result.stdout, new RegExp(`^=== landing commit ${landingNew}\\nlines: 2\\ncommits of the lines: ${insideNew}\\n`, 'm'));
   assert.match(result.stdout, /^ {4}Why: reason of the pull request$/m);
+  assert.match(result.stdout, new RegExp(`^=== landing commit ${landingNew}\\n(?:(?!===).*\\n)*? {4}\\+The design of the feature\\.$`, 'm'));
 });
 
 test('a merge commit with only a subject keeps the reason in the commit of its pull request', () => {

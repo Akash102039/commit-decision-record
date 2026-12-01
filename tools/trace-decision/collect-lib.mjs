@@ -8,15 +8,17 @@ export const HELP = `Usage: node tools/trace-decision/collect.mjs [--no-github] 
 Prints the commits that last changed lines <start> to <end> of <file>.
 It follows unchanged lines across files when Git detects a move.
 For each local commit, it prints the author date, full message and design doc diff (docs/design/).
-It also prints the landing commit of each commit: the commit on the first-parent line of
-origin/HEAD, or of HEAD if origin/HEAD is not set, that brought the commit in. A commit on that
-line, for example a squash commit, is its own landing commit. A merge commit on that line is the
-landing commit of the commits that it merged. A landing commit that is not a commit of the lines
-gets its own block. For a merge commit on that line, the design doc diff is against its first parent.
+It also prints the landing commit of each commit. This is the commit on the first-parent line
+of origin/HEAD that brought the commit in. If origin/HEAD is not set, the script uses HEAD.
+A commit on that line, for example a squash commit, is its own landing commit. A merge commit on
+that line is the landing commit of the commits that it merged. A landing commit that is not a
+commit of the lines gets its own block. For a merge commit on that line, the design doc diff is
+against its first parent.
 It uses gh to read the pull request of each commit and landing commit. This includes the body,
-the commit messages and author dates, the design doc diff, and the issues and comments that the
-pull request and its commits name. A pull request belongs to a commit if the commit is in its
-commit list, or if the pull request merged as the commit, for example as a squash commit.
+the commit messages and author dates, and the design doc diff. It also includes the issues and
+comments that the pull request and its commits name. A pull request belongs to a commit if the
+commit is in its commit list. A pull request also belongs to a commit if it merged as that
+commit, for example as a squash commit.
 It prints links for pull requests, issues and comments.
 By default, it reads at most ${DEFAULT_MAX_REFERENCES} references per run, in this order: the issues that the pull request
 closes, links to one comment, references in the pull request body, and references in commit

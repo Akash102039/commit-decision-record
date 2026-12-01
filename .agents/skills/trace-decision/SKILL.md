@@ -12,7 +12,7 @@ Docs show only the current state. Commit bodies show why a decision changed (see
 ## Steps
 
 1. **Read the current docs first.** Look at the reason, the accepted costs and the rejected options next to the decision. These usually answer the question.
-2. **Find the history of a doc section:**
+2. **Find the history of a doc section:** Run each command below two times. First add `--first-parent origin/HEAD` after `git log`, to find the landing commits on the default branch. Without a ref, Git starts from the current branch. Then run it without them, to find the commits inside a pull request.
    ```bash
    git log --format='%h %ad %s' --date=short -L '/^## Modules/,/^## /:docs/design/architecture.md'
    ```
@@ -21,23 +21,27 @@ Docs show only the current state. Commit bodies show why a decision changed (see
    git log --format='%h %ad %s' --date=short -S <phrase> -- ':(top)docs'
    ```
    If the file has a new name, add `--follow`: `git log --follow --format='%h %s' -- ':(top)docs/design/architecture.md'`.
+   To find the landing commit of one line, use `git blame --first-parent origin/HEAD -- <file>`. It uses the line numbers of the file at `origin/HEAD`. These can differ from the current file.
 3. **Find overturned decisions:** `git log --grep='^Supersedes:' --format='%h %s%n%b'`.
 4. **Read each commit that you found:** `git show --stat <hash>`. Read the `Why`, `Rejected`, `Cost`, `Evidence` and `Supersedes` lines and the change.
 5. **Go from code to design:**
    1. Read the comments next to the code. If a comment links a design section, follow it with step 2 (Find the history of a doc section).
-   2. Collect the sources of all lines of the decision. The lines of one decision can come from more than one commit. The script prints each commit with its lines, its full message and its design doc diff. For each commit, it also gives the landing commit: the commit on the first-parent line of the default branch that brought the commit in, for example a squash commit or a merge commit. A `landing commit` block holds a landing commit that is not a commit of the lines. Through `gh`, the script also prints the pull request of each commit and landing commit, with the body, the other commits and the design doc diff. It also prints the issues and comments that they name. Its `--help` text gives the parameters and the exit codes. The command finds the script from the repo root, and `<file>` is a path from the current directory:
+   2. Collect the sources of all lines of the decision. The lines of one decision can come from more than one commit. The script prints each commit with its lines, its full message and its design doc diff.
+      For each commit, it also gives the landing commit. It is the commit on the first-parent line of the default branch that brought the commit in. Examples are a squash commit and a merge commit. A `landing commit` block holds a landing commit that is not a commit of the lines.
+      Through `gh`, the script also prints the pull request of each commit and landing commit. This includes the body, the other commits and the design doc diff. It also prints the issues and comments that they name. Its `--help` text gives the parameters and the exit codes. The command finds the script from the repo root, and `<file>` is a path from the current directory:
       ```bash
       node "$(git rev-parse --show-toplevel)/tools/trace-decision/collect.mjs" <file> <start> <end>
       ```
       If the script exits with 1, fix the input. If it exits with 2, each status line `--- <source>: not read` marks one source that you did not read. A line `--- <source>: not read in full` marks a source that you read only in part. A line `--- pull request: not confirmed` means that the script could not confirm which pull request contains the commit. The evidence of such a pull request can still be in a `candidate pull request` block. A line `--- github: not read` means that the script read only Git. Only these status lines give the status. The text from Git and GitHub has 4 spaces before each line. The other sources in the same block are read.
       If the line `--- references: not read` names a reference that can explain the decision, run the script again with a larger `--max-references`.
-      The line `--- first-parent line: read, <ref>` names the ref of the landing commits. If it is `HEAD`, the repo has no `origin/HEAD`. On a branch that is not the default branch, for example a branch that merged the default branch into itself, the landing commits can then be wrong. Say so if you give a reason from them. `git remote set-head origin --auto` sets `origin/HEAD`.
-   3. Judge each block, the landing commits first. The reason of a pull request is in two places: the message of its landing commit, and its description in the pull request block. With the merge setting `PR_BODY`, the merge copies the description into the landing commit message.
-      - If the landing commit message has only a subject, the description gives the reason of the pull request. The description can have changed after the merge.
-      - If both give a reason, compare only the parts about the decision: the `Why` section and the `Rejected` and `Cost` lines. A difference in the other sections, for example Validations or Checks, does not matter. If the reasons differ, give both and the difference. The landing commit message is the text at the merge, and the person who merged can have changed it. The description can have changed after the merge. Do not choose one.
-      - If the script did not read GitHub and the landing commit message has only a subject, say that you did not read the description.
+      The line `--- first-parent line: read, <ref>` names the ref of the landing commits. If it is `HEAD`, the repo has no `origin/HEAD`. Then on a branch other than the default branch, the landing commits can be wrong. Say so if you give a reason from them. `git remote set-head origin --auto` sets `origin/HEAD`.
+   3. Judge each block, the landing commits first. The reason of a pull request is in two places: the message of its landing commit, and its body in the pull request block. With the merge setting `PR_BODY`, the merge copies the body into the landing commit message.
+      - If the landing commit message has only a subject, the body gives the reason of the pull request. The body can have changed after the merge.
+      - If both give a reason, compare only the parts about the decision. These are the `## Why` section or the `Why:` line, and the `Rejected:` and `Cost:` lines. A difference in the other sections, for example Validations or Checks, does not matter.
+      - If the reasons differ, give both and the difference. Do not choose one. The landing commit message is the text at the merge, and the person who merged can have changed it. The body can have changed after the merge.
+      - If the script did not read GitHub and the landing commit message has only a subject, say that you did not read the body.
 
-      A commit inside a pull request gives a reason at a point inside the pull request: a commit whose landing commit is a different commit, and each commit in a pull request block. A later commit of the same pull request can undo that choice. Compare such a reason with the landing commit and with the final change.
+      A commit inside a pull request gives a reason at a point inside the pull request. Such commits are a commit whose landing commit is a different commit, and each commit in a pull request block. A later commit of the same pull request can undo that choice. Compare such a reason with the landing commit and with the final change.
       A commit or a pull request can also do more than the decision in the code. Its `Why` and its changed design sections can be about a different decision. If a changed section is about the decision, follow it with step 2 (Find the history of a doc section). Follow a reference that explains the decision. You do not need to read every source that a pull request names.
       A `candidate pull request` block holds a pull request that the script could not confirm for a commit. Its evidence can be about a different change. If you give a reason from it, say that the pull request is not confirmed.
    4. Use this step when no comment links a design section about the decision, and no changed design section is about it:
@@ -45,13 +49,11 @@ Docs show only the current state. Commit bodies show why a decision changed (see
       - Say that none of them links a design section about the decision. Do not say that no design section exists.
       - Give each reason that is about the decision: from the `Why` of a commit, a pull request, an issue or a comment. If none is about it, say that the sources that you read do not give the reason. In both cases, you can add an inference, as Report says.
 
-Read the first-parent line first. Give the ref of the default branch, for example `git log --first-parent origin/HEAD` and `git blame --first-parent origin/HEAD -- <file>`, or the ref of the `first-parent line` status line. Without a ref, Git starts from the current branch. On a branch that merged the default branch into itself, the lines from the default branch then point to that merge. `git blame` with a ref uses the line numbers of the file at that ref, which can differ from the current file. Then read the commits inside a pull request for the reasons of its smaller choices.
-
 ## Report
 
 - Keep the current reason and accepted costs (from the docs) separate from the reason and costs at that time (from commits).
 - Keep a reason from a commit inside a pull request separate from the reason of its landing commit. Say that it is a reason at a point inside the pull request.
-- For the reason of a pull request, say if it comes from the landing commit message or from the description.
+- For the reason of a pull request, say if it comes from the landing commit message or from the body.
 - If the question is about a downside, say if a design doc or a `Cost:` line lists it.
 - Cite each reason and cost by source:
   - Design doc: link the section. For a code comment, give its file path and line.

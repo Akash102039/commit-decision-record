@@ -8,9 +8,14 @@ export const HELP = `Usage: node tools/trace-decision/collect.mjs [--no-github] 
 Prints the commits that last changed lines <start> to <end> of <file>.
 It follows unchanged lines across files when Git detects a move.
 For each local commit, it prints the author date, full message and design doc diff (docs/design/).
-It uses gh to read the pull request of each commit. This includes the body, the commit
-messages and author dates, the design doc diff, and the issues and comments that the pull
-request and its commits name. A pull request belongs to a commit if the commit is in its
+It also prints the landing commit of each commit: the commit on the first-parent line of
+origin/HEAD, or of HEAD if origin/HEAD is not set, that brought the commit in. A commit on that
+line, for example a squash commit, is its own landing commit. A merge commit on that line is the
+landing commit of the commits that it merged. A landing commit that is not a commit of the lines
+gets its own block, with its design doc diff against its first parent.
+It uses gh to read the pull request of each commit and landing commit. This includes the body,
+the commit messages and author dates, the design doc diff, and the issues and comments that the
+pull request and its commits name. A pull request belongs to a commit if the commit is in its
 commit list, or if the pull request merged as the commit, for example as a squash commit.
 It prints links for pull requests, issues and comments.
 By default, it reads at most ${DEFAULT_MAX_REFERENCES} references per run, in this order: the issues that the pull request
@@ -28,8 +33,10 @@ installed or not logged in, the script prints one "--- github: not read" line an
   --help                Print this text.
 
 Output:
-  A line that starts with "=== " starts a block: a commit, the pull request of a commit, a pull
-  request or a reference. A pull request block is read once per run. A block named
+  A line that starts with "=== " starts a block: the first-parent line, a commit, a landing
+  commit, the pull request of a commit, a pull request or a reference. A commit block has a
+  line "landing commit: this commit", "landing commit: <hash>" or "landing commit: none, the
+  commit is not on <ref>". A pull request block is read once per run. A block named
   "candidate pull request" holds the evidence of a pull request that the script could not
   confirm for any commit. The script does not follow the references in a candidate block.
   A line "--- <source>: <status>" gives the status of one source: "read", "not read: <reason>",
@@ -215,7 +222,18 @@ function run(args, git, gh) {
     out.push(error ? `--- ${source}: not read: ${error}` : `--- ${source}: read`);
   };
 
+  let line;
+  if ([...linesOfCommit.keys()].some((hash) => hash !== NOT_COMMITTED)) {
+    line = readFirstParentLine(git);
+    out.push('=== first-parent line');
+    if (line.error) status('first-parent line', line.error);
+    else out.push(`--- first-parent line: read, ${line.ref}`);
+    out.push('');
+  }
+
   const commits = [];
+  // The landing commits that are not commits of the lines, with their lines and the commits that they merged.
+  const landings = new Map();
   for (const [hash, numbers] of linesOfCommit) {
     numbers.sort((a, b) => a - b);
     if (hash === NOT_COMMITTED) {
@@ -223,34 +241,94 @@ function run(args, git, gh) {
       continue;
     }
     out.push(`=== commit ${hash}`, `lines: ${ranges(numbers)}`);
-    let message = '';
-    try {
-      const [date, body] = git(['show', '-s', '--date=short', '--format=%ad%x00%B', hash]).split('\0');
-      message = body;
-      out.push(`date: ${date}`);
-      status('message');
-      out.push(indent(message));
-    } catch (error) {
-      status('message', errorText(error));
-    }
-    try {
-      // :(top) makes the path start at the repo root, also when the script runs in a subdirectory.
-      const diff = git(['show', '--no-color', '--no-ext-diff', '--format=', hash, '--', ':(top)docs/design']);
-      if (diff.trim() === '') out.push('--- design doc diff: read, no change in docs/design/');
-      else {
-        status('design doc diff');
-        out.push(indent(diff));
+    if (!line.error) {
+      try {
+        const landing = landingOf(git, line, hash);
+        if (landing === hash) out.push('landing commit: this commit');
+        else if (landing === null) out.push(`landing commit: none, the commit is not on ${line.ref}`);
+        else {
+          out.push(`landing commit: ${landing}`);
+          if (!landings.has(landing)) landings.set(landing, { numbers: [], merged: [] });
+          landings.get(landing).numbers.push(...numbers);
+          landings.get(landing).merged.push(hash);
+        }
+      } catch (error) {
+        status('landing commit', errorText(error));
       }
-    } catch (error) {
-      status('design doc diff', errorText(error));
     }
-    out.push('');
-    commits.push({ hash, message });
+    commits.push({ hash, message: readLocalCommit(git, hash, undefined, out, status) });
+  }
+
+  for (const [hash, { numbers, merged }] of landings) {
+    numbers.sort((a, b) => a - b);
+    out.push(`=== landing commit ${hash}`, `lines: ${ranges(numbers)}`, `commits of the lines: ${merged.join(', ')}`);
+    commits.push({ hash, message: readLocalCommit(git, hash, `${hash}^1`, out, status) });
   }
 
   if (github && commits.length > 0 && readGitHub(gh, commits, out, maxReferences)) incomplete = true;
 
   return { code: incomplete ? 2 : 0, stdout: out.join('\n'), stderr: '' };
+}
+
+// Adds the author date, the message and the design doc diff of a local commit to out, and returns the
+// message. With base, the diff is against base, for example against the first parent of a merge commit.
+function readLocalCommit(git, hash, base, out, status) {
+  let message = '';
+  try {
+    const [date, body] = git(['show', '-s', '--date=short', '--format=%ad%x00%B', hash]).split('\0');
+    message = body;
+    out.push(`date: ${date}`);
+    status('message');
+    out.push(indent(message));
+  } catch (error) {
+    status('message', errorText(error));
+  }
+  try {
+    const diff = git([
+      ...(base ? ['diff', '--no-color', '--no-ext-diff', base, hash] : ['show', '--no-color', '--no-ext-diff', '--format=', hash]),
+      // :(top) makes the path start at the repo root, also when the script runs in a subdirectory.
+      '--',
+      ':(top)docs/design',
+    ]);
+    if (diff.trim() === '') out.push('--- design doc diff: read, no change in docs/design/');
+    else {
+      status('design doc diff');
+      out.push(indent(diff));
+    }
+  } catch (error) {
+    status('design doc diff', errorText(error));
+  }
+  out.push('');
+  return message;
+}
+
+// The landing commits are on the first-parent line of the default branch: origin/HEAD if it is set, else HEAD.
+// Returns the ref and the position of each commit on the line, the newest first.
+function readFirstParentLine(git) {
+  let ref = 'HEAD';
+  try {
+    ref = git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD']).trim() || 'HEAD';
+  } catch {
+    // origin/HEAD is not set. The status line names the ref that the script used.
+  }
+  try {
+    const hashes = lines(git(['rev-list', '--first-parent', ref]));
+    return { ref, position: new Map(hashes.map((hash, i) => [hash, i])) };
+  } catch (error) {
+    return { ref, error: errorText(error) };
+  }
+}
+
+// Returns the landing commit of hash: hash if it is on the line, else the oldest commit of the line
+// that has hash in its history, or null if no commit of the line has it.
+function landingOf(git, line, hash) {
+  if (line.position.has(hash)) return hash;
+  let landing = null;
+  for (const descendant of lines(git(['rev-list', '--ancestry-path', `${hash}..${line.ref}`]))) {
+    const position = line.position.get(descendant);
+    if (position !== undefined && (landing === null || position > line.position.get(landing))) landing = descendant;
+  }
+  return landing;
 }
 
 // The three GitHub lists (pull requests of a commit, commits of a pull request, files of a pull

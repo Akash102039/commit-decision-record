@@ -19,20 +19,43 @@ const env = {
 let dir;
 let first;
 let second;
+// A second repo with merge commits. See the before() hook.
+let mergeDir;
+let insideNew;
+let landingNew;
+let insideOld;
+let landingOld;
+
+function gitIn(cwd, ...args) {
+  return execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
+}
+
+function writeIn(cwd, path, text) {
+  mkdirSync(dirname(join(cwd, path)), { recursive: true });
+  writeFileSync(join(cwd, path), text);
+}
+
+function commitIn(cwd, message) {
+  gitIn(cwd, 'add', '-A');
+  gitIn(cwd, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
+  return gitIn(cwd, 'rev-parse', 'HEAD');
+}
+
+function mergeIn(cwd, branch, message) {
+  gitIn(cwd, '-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '-m', message, branch);
+  return gitIn(cwd, 'rev-parse', 'HEAD');
+}
 
 function git(...args) {
-  return execFileSync('git', args, { cwd: dir, env, encoding: 'utf8' }).trim();
+  return gitIn(dir, ...args);
 }
 
 function write(path, text) {
-  mkdirSync(dirname(join(dir, path)), { recursive: true });
-  writeFileSync(join(dir, path), text);
+  writeIn(dir, path, text);
 }
 
 function commit(message) {
-  git('add', '-A');
-  git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
-  return git('rev-parse', 'HEAD');
+  return commitIn(dir, message);
 }
 
 // The tests of the Git part do not read GitHub. The GitHub tests below give collect() a fake gh.
@@ -57,10 +80,42 @@ before(() => {
   write('src/collector.txt', keptLine);
   write('src/collector-diff.txt', movedLine);
   commit('refactor: split the collector');
+
+  // main: base, a merge commit with the reason of its pull request, and a merge commit with only a
+  // subject, whose pull request commit holds the reason. origin/main then gets a commit of its own.
+  // The branch work merges main into itself, so its first-parent line is not the line of origin/main.
+  mergeDir = mkdtempSync(join(tmpdir(), 'trace-decision-merge-'));
+  const mergeGit = (...args) => gitIn(mergeDir, ...args);
+  mergeGit('init', '-q');
+  mergeGit('symbolic-ref', 'HEAD', 'refs/heads/main');
+  mergeGit('config', 'core.autocrlf', 'false');
+  writeIn(mergeDir, 'a.txt', 'base\n');
+  commitIn(mergeDir, 'feat: base');
+  mergeGit('checkout', '-q', '-b', 'feature');
+  writeIn(mergeDir, 'a.txt', 'base\nfeature line\n');
+  insideNew = commitIn(mergeDir, 'feat: add the feature line\n\nWhy: reason inside the pull request');
+  mergeGit('checkout', '-q', 'main');
+  landingNew = mergeIn(mergeDir, 'feature', 'feat: add the feature line (#5)\n\nWhy: reason of the pull request');
+  mergeGit('checkout', '-q', '-b', 'old');
+  writeIn(mergeDir, 'a.txt', 'base\nfeature line\nold line\n');
+  insideOld = commitIn(mergeDir, 'feat: add the old line\n\nWhy: reason of the old commit');
+  mergeGit('checkout', '-q', 'main');
+  landingOld = mergeIn(mergeDir, 'old', 'Merge pull request #6 from o/old');
+  mergeGit('checkout', '-q', '-b', 'work');
+  writeIn(mergeDir, 'c.txt', 'work line\n');
+  commitIn(mergeDir, 'feat: add the work line');
+  mergeGit('checkout', '-q', 'main');
+  writeIn(mergeDir, 'b.txt', 'main line\n');
+  const onMain = commitIn(mergeDir, 'feat: add the main line');
+  mergeGit('update-ref', 'refs/remotes/origin/main', onMain);
+  mergeGit('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  mergeGit('checkout', '-q', 'work');
+  mergeIn(mergeDir, 'main', 'Merge branch main into work');
 });
 
 after(() => {
   rmSync(dir, { recursive: true, force: true });
+  rmSync(mergeDir, { recursive: true, force: true });
 });
 
 test('the first commit has a hash without a ^ mark and its message', () => {
@@ -148,6 +203,44 @@ test('a line of a commit message cannot look like a status line', () => {
   assert.match(result.stdout, /^ {4}--- message: not read: fake$/m);
 });
 
+test('without origin/HEAD, the first-parent line is the line of HEAD', () => {
+  const result = run(dir, 'src/a.txt', '1', '1');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^--- first-parent line: read, HEAD$/m);
+  assert.match(result.stdout, new RegExp(`^=== commit ${first}\\nlines: 1\\nlanding commit: this commit$`, 'm'));
+});
+
+test('a line from a merged pull request shows the merge commit as its landing commit, and both messages', () => {
+  const result = run(mergeDir, 'a.txt', '2', '2');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^--- first-parent line: read, origin\/main$/m);
+  assert.match(result.stdout, new RegExp(`^=== commit ${insideNew}\\nlines: 2\\nlanding commit: ${landingNew}$`, 'm'));
+  assert.match(result.stdout, /^ {4}Why: reason inside the pull request$/m);
+  assert.match(result.stdout, new RegExp(`^=== landing commit ${landingNew}\\nlines: 2\\ncommits of the lines: ${insideNew}\\n`, 'm'));
+  assert.match(result.stdout, /^ {4}Why: reason of the pull request$/m);
+});
+
+test('a merge commit with only a subject keeps the reason in the commit of its pull request', () => {
+  const result = run(mergeDir, 'a.txt', '3', '3');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(`^landing commit: ${landingOld}$`, 'm'));
+  assert.match(result.stdout, new RegExp(`^=== landing commit ${landingOld}\\n(?:.*\\n){3}--- message: read\\n {4}Merge pull request #6 from o/old$`, 'm'));
+  assert.match(result.stdout, /^ {4}Why: reason of the old commit$/m);
+});
+
+test('a commit of main is its own landing commit, also on a branch that merged main into itself', () => {
+  const result = run(mergeDir, 'b.txt', '1', '1');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^landing commit: this commit$/m);
+  assert.doesNotMatch(result.stdout, /^=== landing commit/m);
+});
+
+test('a commit that is not on the first-parent line has no landing commit', () => {
+  const result = run(mergeDir, 'c.txt', '1', '1');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^landing commit: none, the commit is not on origin\/main$/m);
+});
+
 // A fake gh. Each reply belongs to the first prefix that the joined arguments start with.
 function fakeGh(replies) {
   return (args) => {
@@ -216,6 +309,27 @@ test('GitHub: a squash commit confirms the pull request that merged as it', () =
   assert.match(result.stdout, /^--- pull request: read, #5, merged as this commit$/m);
   assert.match(result.stdout, /^=== pull request #5$/m);
   assert.match(result.stdout, /^ {4}Why: reason inside the pull request$/m);
+});
+
+test('GitHub: a merge commit confirms its pull request, and the pull request is read once', () => {
+  const pullRequest = { title: 'Old', html_url: 'https://github.com/o/r/pull/6', body: 'Why: reason in the description', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: landingOld };
+  const result = collect({
+    args: ['a.txt', '3', '3'],
+    git: realGit(mergeDir),
+    gh: fakeGh([
+      ['repo view', 'o/r\n'],
+      [`api --paginate repos/o/r/commits/${insideOld}/pulls`, '[6]\n'],
+      [`api --paginate repos/o/r/commits/${landingOld}/pulls`, '[6]\n'],
+      ['api --paginate repos/o/r/pulls/6/commits', commitLine(insideOld, 'feat: add the old line')],
+      ['api --paginate repos/o/r/pulls/6/files', ''],
+      ['api repos/o/r/pulls/6', JSON.stringify(pullRequest)],
+      ['pr view 6', ''],
+    ]),
+  });
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, new RegExp(`^=== pull request of commit ${insideOld}\\n--- pull request: read, #6$`, 'm'));
+  assert.match(result.stdout, new RegExp(`^=== pull request of commit ${landingOld}\\n--- pull request: read, #6, merged as this commit$`, 'm'));
+  assert.equal(result.stdout.match(/^=== pull request #6$/gm).length, 1);
 });
 
 test('GitHub: the script does not confirm a pull request when GitHub gives only part of its commits', () => {

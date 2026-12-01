@@ -74,6 +74,8 @@ The tests of `tools/pr-description/` need Node.js and no packages:
 node --test tools/pr-description/check.test.mjs
 ```
 
+The input and the exit codes of the script are in its `--help` text.
+
 ## Branch protection
 
 `main` accepts changes only through a PR (see [Branches and PRs in CONTRIBUTING.md](../CONTRIBUTING.md#branches-and-prs)). The repo enforces this with one of the two methods below.

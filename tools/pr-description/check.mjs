@@ -1,11 +1,33 @@
-// Checks that a PR body gives the reason of the PR. With the merge setting PR_BODY, the body becomes
-// the message of the commit that goes into the base branch (Quick start in README.md).
-// Input: the PR body in the environment variable PR_BODY.
-// Exit codes: 0 the body gives a reason, 1 it gives none, 2 PR_BODY is not set.
+const HELP = `Usage: PR_BODY=<body> node tools/pr-description/check.mjs
+
+Checks that a PR body gives the reason of the PR. With the merge setting PR_BODY, the body
+becomes the message of the commit that goes into the base branch.
+
+Input: the PR body in the environment variable PR_BODY. The script takes no arguments.
+Example: PR_BODY="$(gh pr view <number> --json body --jq .body)" node tools/pr-description/check.mjs
+
+The body gives a reason if it has a "Why" heading section with text, or a "Why:" line with text.
+HTML comments and lines that only name issues, for example "Closes #12", do not count.
+
+Exit codes:
+  0  The body gives a reason.
+  1  The body gives no reason.
+  2  Wrong input: PR_BODY is not set, or an argument other than --help.
+`;
+
+const args = process.argv.slice(2);
+if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
+  process.stdout.write(HELP);
+  process.exit(0);
+}
+if (args.length > 0) {
+  console.error(`Unknown argument: ${args.join(' ')}. The script takes no arguments. Run it with --help.`);
+  process.exit(2);
+}
 
 const body = process.env.PR_BODY;
 if (body === undefined) {
-  console.error('PR_BODY is not set. Set it to the PR body, for example: PR_BODY="$(gh pr view <number> --json body --jq .body)"');
+  console.error('PR_BODY is not set. Set it to the PR body. Run the script with --help.');
   process.exit(2);
 }
 

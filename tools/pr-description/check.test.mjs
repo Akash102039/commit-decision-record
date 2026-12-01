@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 const script = fileURLToPath(new URL('./check.mjs', import.meta.url));
 const template = readFileSync(fileURLToPath(new URL('../../.github/pull_request_template.md', import.meta.url)), 'utf8');
 
-function check(body) {
+function check(body, args = []) {
   const env = { ...process.env };
   delete env.PR_BODY;
   if (body !== undefined) env.PR_BODY = body;
-  return spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+  return spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
 }
 
 // The PR template with a reason after its Why heading.
@@ -60,4 +60,13 @@ test('a missing PR_BODY is an error', () => {
   const result = check(undefined);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /PR_BODY is not set/);
+});
+
+test('--help prints the usage, and another argument is an error', () => {
+  const help = check(undefined, ['--help']);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /^Usage: PR_BODY=/);
+  const wrong = check('Why: reason', ['--body', 'x']);
+  assert.equal(wrong.status, 2);
+  assert.match(wrong.stderr, /Unknown argument/);
 });

@@ -56,14 +56,16 @@ The reader of a PR, an issue, a commit body, a comment or a design doc has only 
 
 ## Pull requests
 
-Fill every section of [.github/pull_request_template.md](.github/pull_request_template.md).
+Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR body becomes the message of the landing commit, so it holds only the record of the PR. Delete the comments of the template.
 
-- **Title:** `<type>[!]: <imperative summary>`, with the types of [Message format](#message-format). The title becomes the subject of the merge commit. If the commits of the PR have different types, use the type of the main decision.
+- **Title:** `<type>[!]: <imperative summary>`, with the types of [Message format](#message-format). The title becomes the subject of the landing commit. If the commits of the PR have different types, use the type of the main decision.
 - **Body:** English. Keep doc and section names as they are.
-- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason. The reason for each smaller decision goes in the `Why` of its commit.
+- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason.
 - **Summary:** State what the PR does. Do not list every commit.
-- **To reviewer:** Name the main files and the files that only follow the change. Name the commits that only move or rename.
-- **Validations:** Write the commands that you ran and the results that you saw. Do not write a result that you did not see. For a visual change, attach a screenshot.
+- **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.
+  - Do not write build, test or link check results. CI shows them.
+  - If you did no check beyond CI, write "None beyond CI".
+  - For a visual change, attach a screenshot.
 
 ## Issues
 

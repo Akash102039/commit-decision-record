@@ -14,7 +14,7 @@ The rules are in `CONTRIBUTING.md`: Branches and PRs, Text for outside readers, 
 
 ## Write the text
 
-- For a PR, follow Pull requests in `CONTRIBUTING.md`.
+- For a PR, follow Pull requests in `CONTRIBUTING.md`. The body becomes the commit message on `main`, so delete the comments of the PR template.
 - For an issue, follow Issues in `CONTRIBUTING.md`.
 - Write a commit hash as plain text. Do not put it in backticks. GitHub links a plain hash to its commit, but it does not link a hash in a code span.
 
@@ -36,4 +36,5 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## After you open
 
-Report the PR or issue number and the branch.
+1. For a PR, add the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Run the cold-read check on it.
+2. Report the PR or issue number and the branch.

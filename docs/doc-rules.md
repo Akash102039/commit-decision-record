@@ -74,7 +74,7 @@ Only the maintainer can decide to change a rule. If a doc and the code do not ag
 - **Commands**:
   - Do not write a local path of any person.
   - In a doc for people, give complete commands that a reader can copy and run. Put other paths in a variable first. Use the variable in the commands after it.
-- **Commands and scripts in skills**: The goal is that an agent that follows a skill does not misjudge a result. The agent knows how complete each result is, and whether the result answers its query.
+- **Commands and scripts in skills**: The goal is that an AI assistant that follows a skill does not misjudge a result. The AI assistant knows how complete each result is, and whether the result answers its query.
   - A command can have a placeholder, for example `<hash>`. The AI assistant replaces it.
   - A command must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays.
   - Put commands that run in a fixed order, with no judgment between them, into a script in `tools/`, with tests.

@@ -18,7 +18,10 @@ It uses gh to read the pull request of each commit and landing commit. This incl
 the commit messages and author dates, and the design doc diff. It also includes the issues and
 comments that the pull request and its commits name. A pull request belongs to a commit if the
 commit is in its commit list. A pull request also belongs to a commit if it merged as that
-commit, for example as a squash commit.
+commit, for example as a squash commit. If that commit is a merge commit, its second parent
+must be the head of the pull request. A pull request can merge as the landing commit of a
+commit and not hold the commit in its commit list. The script then reports the pull request as
+not confirmed.
 It prints links for pull requests, issues and comments.
 By default, it reads at most ${DEFAULT_MAX_REFERENCES} references per run, in this order: the issues that the pull request
 closes, links to one comment, references in the pull request body, and references in commit
@@ -270,17 +273,17 @@ function run(args, git, gh) {
       else out.push(`landing commit: ${landing}`);
     }
     if (landings.has(hash)) out.push(`commits of the lines: ${landings.get(hash).merged.join(', ')}`);
-    commits.push({ hash, message: readLocalCommit(git, hash, base(hash), out, status) });
+    commits.push({ hash, landing: found?.landing, message: readLocalCommit(git, hash, base(hash), out, status) });
   }
 
   for (const [hash, { numbers, merged }] of landings) {
     if (linesOfCommit.has(hash)) continue;
     numbers.sort((a, b) => a - b);
     out.push(`=== landing commit ${hash}`, `lines: ${ranges(numbers)}`, `commits of the lines: ${merged.join(', ')}`);
-    commits.push({ hash, message: readLocalCommit(git, hash, base(hash), out, status) });
+    commits.push({ hash, landing: hash, message: readLocalCommit(git, hash, base(hash), out, status) });
   }
 
-  if (github && commits.length > 0 && readGitHub(gh, commits, out, maxReferences)) incomplete = true;
+  if (github && commits.length > 0 && readGitHub(gh, git, commits, out, maxReferences)) incomplete = true;
 
   return { code: incomplete ? 2 : 0, stdout: out.join('\n'), stderr: '' };
 }
@@ -395,14 +398,27 @@ function readPullRequest(gh, repo, number) {
     const commits = rows.map(([sha, date, message]) => ({ sha, date, message }));
     // merge_commit_sha gives the commit that a merged pull request merged as. A squash commit is not in the commit list.
     const landing = pr.merged_at ? pr.merge_commit_sha : undefined;
-    return { number, title: pr.title, url: pr.html_url, body: pr.body, files: pr.changed_files, commits, commitGap: gap, landing };
+    return { number, title: pr.title, url: pr.html_url, body: pr.body, files: pr.changed_files, commits, commitGap: gap, landing, head: pr.head?.sha };
   } catch (error) {
     return { number, error: errorText(error) };
   }
 }
 
+// Returns the second parent of a commit, which is the head of the branch that a merge commit merged.
+// The head is undefined for a commit with one parent or none, for example a squash commit.
+// Not tested (#75): the merge commits of a merge queue. GitHub makes them on temporary branches, from the
+// base branch, the pull requests before it in the queue and the pull request. If the second parent of
+// such a merge commit is not the head of its pull request, the script does not confirm the pull request.
+function mergedHead(git, hash) {
+  try {
+    return { head: git(['rev-list', '--parents', '-n', '1', hash]).trim().split(' ')[2] };
+  } catch (error) {
+    return { error: errorText(error) };
+  }
+}
+
 // Adds the GitHub blocks to out. Returns true if a source was not read or a pull request was not confirmed.
-function readGitHub(gh, commits, out, maxReferences) {
+function readGitHub(gh, git, commits, out, maxReferences) {
   let incomplete = false;
   const status = (source, error) => {
     if (error) incomplete = true;
@@ -432,7 +448,7 @@ function readGitHub(gh, commits, out, maxReferences) {
   // The texts in which the script looks for references, by kind. See rankReferences().
   const texts = { closing: [], bodies: [], messages: [] };
 
-  for (const { hash, message } of commits) {
+  for (const { hash, landing, message } of commits) {
     out.push(`=== pull request of commit ${hash}`);
     texts.messages.push(message);
     // A failed later page still gives the pull requests on the pages before it.
@@ -447,14 +463,25 @@ function readGitHub(gh, commits, out, maxReferences) {
     // The commit list of the pull request tells them apart. The exact SHA in the list proves
     // membership also when the list is not complete. A pull request that merged as the commit
     // also has it.
+    // A stack of pull requests can merge as one merge commit. GitHub then gives each pull request of
+    // the stack that merge commit as merge_commit_sha. It lists the lowest pull request for each commit
+    // of the stack. Only the head of the top pull request is the second parent of the merge commit. The
+    // commit list of a lower pull request does not hold the commits of the pull requests above it.
     const contains = [];
     const unsure = lookup.gap ? [`the list of pull requests is not complete: ${lookup.gap}`] : [];
     for (const [number] of lookup.rows) {
       const pr = readOnce(number);
       if (pr.error) unsure.push(`#${number}: ${pr.error}`);
-      else if (pr.landing === hash || pr.commits.some((commit) => commit.sha === hash)) contains.push(number);
-      else if (pr.commitGap) unsure.push(`#${number}: ${pr.commitGap}, without this commit`);
-      else continue;
+      else if (pr.commits.some((commit) => commit.sha === hash)) contains.push(number);
+      else if (pr.landing === hash) {
+        const merged = mergedHead(git, hash);
+        if (merged.error) unsure.push(`#${number}: ${merged.error}`);
+        else if (merged.head === undefined || merged.head === pr.head) contains.push(number);
+        else unsure.push(`#${number} merged as this commit, but the second parent of the commit, ${merged.head}, is not its head`);
+      } else if (pr.commitGap) unsure.push(`#${number}: ${pr.commitGap}, without this commit`);
+      else if (landing && landing !== hash && pr.landing === landing) {
+        unsure.push(`#${number} merged as the landing commit ${landing}, but its commit list does not hold this commit`);
+      } else continue;
       if (!pr.error) candidates.add(number);
     }
     if (contains.length > 1) unsure.push(`more than one pull request contains the commit: ${contains.map((n) => `#${n}`).join(', ')}`);

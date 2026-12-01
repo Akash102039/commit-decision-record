@@ -22,6 +22,7 @@ let second;
 // A second repo with merge commits. See the before() hook.
 let mergeDir;
 let insideNew;
+let insideNewDesign;
 let landingNew;
 let insideOld;
 let landingOld;
@@ -99,7 +100,7 @@ before(() => {
   // A second commit of the pull request changes a design doc. Only the diff of the merge commit against
   // its first parent shows it: the combined diff of a merge without a conflict leaves the file out.
   writeIn(mergeDir, 'docs/design/architecture.md', 'The design of the feature.\n');
-  commitIn(mergeDir, 'docs: describe the feature');
+  insideNewDesign = commitIn(mergeDir, 'docs: describe the feature');
   mergeGit('checkout', '-q', 'main');
   landingNew = mergeIn(mergeDir, 'feature', 'feat: add the feature line (#5)\n\nWhy: reason of the pull request');
   mergeGit('checkout', '-q', '-b', 'old');
@@ -339,7 +340,7 @@ test('GitHub: a squash commit confirms the pull request that merged as it', () =
 });
 
 test('GitHub: a merge commit confirms its pull request, and the pull request is read once', () => {
-  const pullRequest = { title: 'Old', html_url: 'https://github.com/o/r/pull/6', body: 'Why: reason in the description', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: landingOld };
+  const pullRequest = { title: 'Old', html_url: 'https://github.com/o/r/pull/6', body: 'Why: reason in the description', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: landingOld, head: { sha: insideOld } };
   const result = collect({
     args: ['a.txt', '3', '3'],
     git: realGit(mergeDir),
@@ -357,6 +358,27 @@ test('GitHub: a merge commit confirms its pull request, and the pull request is 
   assert.match(result.stdout, new RegExp(`^=== pull request of commit ${insideOld}\\n--- pull request: read, #6$`, 'm'));
   assert.match(result.stdout, new RegExp(`^=== pull request of commit ${landingOld}\\n--- pull request: read, #6, merged as this commit$`, 'm'));
   assert.equal(result.stdout.match(/^=== pull request #6$/gm).length, 1);
+});
+
+// A stack of two pull requests that merges as one merge commit: #5 holds insideNew, and the pull request
+// above it holds insideNewDesign. GitHub gives #5 the merge commit and lists #5 for each commit of the stack.
+test('GitHub: a merge commit of a stack does not confirm a lower pull request of the stack', () => {
+  const pullRequest = { title: 'Lower', html_url: 'https://github.com/o/r/pull/5', body: 'Why: reason of the lower pull request', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: landingNew, head: { sha: insideNew } };
+  const result = collect({
+    args: ['docs/design/architecture.md', '1', '1'],
+    git: realGit(mergeDir),
+    gh: fakeGh([
+      ['repo view', 'o/r\n'],
+      [`api --paginate repos/o/r/commits/${insideNewDesign}/pulls`, '[5]\n'],
+      [`api --paginate repos/o/r/commits/${landingNew}/pulls`, '[5]\n'],
+      ['api --paginate repos/o/r/pulls/5/commits', commitLine(insideNew, 'feat: add the feature line')],
+      ['api repos/o/r/pulls/5', JSON.stringify(pullRequest)],
+    ]),
+  });
+  assert.equal(result.code, 2, result.stdout);
+  assert.match(result.stdout, new RegExp(`^=== pull request of commit ${insideNewDesign}\\n--- pull request: not confirmed: #5 merged as the landing commit ${landingNew}, but its commit list does not hold this commit$`, 'm'));
+  assert.match(result.stdout, new RegExp(`^=== pull request of commit ${landingNew}\\n--- pull request: not confirmed: #5 merged as this commit, but the second parent of the commit, ${insideNewDesign}, is not its head$`, 'm'));
+  assert.match(result.stdout, /^=== candidate pull request #5$/m);
 });
 
 test('GitHub: the script does not confirm a pull request when GitHub gives only part of its commits', () => {

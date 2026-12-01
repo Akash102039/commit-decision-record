@@ -87,6 +87,9 @@ Use ADRs if people must read the decisions without Git, for example on a website
 <summary>Other setup steps: CI, labels, merge settings, branch protection, security, README, license</summary>
 
 1. In `.github/workflows/ci.yml`, remove the comment marks from the `build-and-test` job. Add the setup step for your language. Add `build-and-test` to `required_status_checks` in `.github/rulesets/main.json`.
+
+   Optional: `.github/workflows/pr-description.yml` fails when the PR body gives no reason. The PR body becomes the commit message, and people often leave it empty. In a project where people write most PRs, add `pr-description` to `required_status_checks`. To drop the check, delete the workflow and `tools/pr-description/`.
+
 2. Make the labels that the issue templates use:
 
    ```sh
@@ -127,5 +130,5 @@ The template gives:
 - `docs/design/`: the design rules, the glossary and the architecture.
 - `SECURITY.md`: how to report a vulnerability.
 - `.agents/skills/`: procedures for AI assistants (commit, PR, reviews, decision history).
-- `.github/`: issue templates, the PR template and the CI workflow.
+- `.github/`: issue templates, the PR template, the CI workflow and an optional check of the PR body.
 - `.github/rulesets/main.json` and `.githooks/pre-push`: two methods to protect `main`. A project keeps one of them.

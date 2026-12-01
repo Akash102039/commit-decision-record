@@ -21,7 +21,7 @@ Docs show only the current state. Commit bodies show why a decision changed (see
    git log --format='%h %ad %s' --date=short -S <phrase> -- ':(top)docs'
    ```
    If the file has a new name, add `--follow`: `git log --follow --format='%h %s' -- ':(top)docs/design/architecture.md'`.
-   To find the landing commit of one line, use `git blame --first-parent origin/HEAD -- <file>`. It uses the line numbers of the file at `origin/HEAD`. These can differ from the current file.
+   To find the landing commit of lines in a file, use the script of step 5. It gives the landing commit of the lines as they are in the working tree.
 3. **Find overturned decisions:** `git log --grep='^Supersedes:' --format='%h %s%n%b'`.
 4. **Read each commit that you found:** `git show --stat <hash>`. Read the `Why`, `Rejected`, `Cost`, `Evidence` and `Supersedes` lines and the change.
 5. **Go from code to design:**

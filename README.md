@@ -59,7 +59,6 @@ Use this template if:
 
 - AI coding agents work in the repository: they write, change or review code, with or without people.
 - You want to keep the reason for each decision, and you do not want to spend time on separate records.
-- You can merge each PR with a merge commit, not with **Squash and merge** or **Rebase and merge**. [Rejected approaches in CONTRIBUTING.md](CONTRIBUTING.md#rejected-approaches) gives the reasons.
 
 Use ADRs if people must read the decisions without Git, for example on a website for stakeholders.
 
@@ -98,10 +97,10 @@ Use ADRs if people must read the decisions without Git, for example on a website
    gh label create type/ci --description "A problem with CI or a check"
    ```
 
-3. Set how PRs merge. This repo setting applies to the pull requests into every branch. It turns off squash merge and rebase merge. It makes the PR title the default subject of the merge commit, with an empty default body. Run the command in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
+3. Set how PRs merge. This repo setting applies to the pull requests into every branch. It allows squash merge and merge commits, and turns off rebase merge. With both methods, the PR title becomes the subject and the PR body becomes the message of the commit that goes into the base branch. A rebase merge puts each commit of the PR on the base branch without the PR body. Run the command in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
 
    ```sh
-   gh api -X PATCH repos/{owner}/{repo} -F allow_squash_merge=false -F allow_rebase_merge=false -f merge_commit_title=PR_TITLE -f merge_commit_message=BLANK
+   gh api -X PATCH repos/{owner}/{repo} -F allow_squash_merge=true -F allow_merge_commit=true -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY -f merge_commit_title=PR_TITLE -f merge_commit_message=PR_BODY
    ```
 
    Optional: enable **Automatically delete head branches** in **Settings** → **General** → **Pull Requests**. GitHub attempts to delete an eligible head branch after its pull request merges. See [Managing the automatic deletion of branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches).

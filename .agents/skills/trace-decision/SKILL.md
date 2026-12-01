@@ -22,7 +22,7 @@ Docs show only the current state. Commit bodies show why a decision changed (see
    ```
    If the file has a new name, add `--follow`: `git log --follow --format='%h %s' -- ':(top)docs/design/architecture.md'`.
    To find the landing commit of lines in a file, use the script of step 5. It gives the landing commit of the lines as they are in the working tree.
-3. **Find overturned decisions:** `git log --grep='^Supersedes:' --format='%h %s%n%b'`.
+3. **Find overturned decisions:** `git log --grep='^Supersedes:' --grep='^## Supersedes' --format='%h %s%n%b'`. A commit message has a `Supersedes:` line, and a PR body in a landing commit has a `## Supersedes` section. A section with no text names no decision.
 4. **Read each commit that you found:** `git show --stat <hash>`. Read the `Why`, `Rejected`, `Cost`, `Evidence` and `Supersedes` lines and the change.
 5. **Go from code to design:**
    1. Read the comments next to the code. If a comment links a design section, follow it with step 2 (Find the history of a doc section).
@@ -37,7 +37,7 @@ Docs show only the current state. Commit bodies show why a decision changed (see
       The line `--- first-parent line: read, <ref>` names the ref of the landing commits. If it is `HEAD`, the repo has no `origin/HEAD`. Then on a branch other than the default branch, the landing commits can be wrong. Say so if you give a reason from them. `git remote set-head origin --auto` sets `origin/HEAD`.
    3. Judge each block, the landing commits first. The reason of a pull request is in two places: the message of its landing commit, and its body in the pull request block. With the merge setting `PR_BODY`, the merge copies the body into the landing commit message.
       - If the landing commit message has only a subject, the body gives the reason of the pull request. The body can have changed after the merge.
-      - If both give a reason, compare only the parts about the decision. These are the `## Why` section or the `Why:` line, and the `Rejected:` and `Cost:` lines. A difference in the other sections, for example Validations or Checks, does not matter.
+      - If both give a reason, compare only the parts about the decision. These are the `## Why` section or the `Why:` line, the `## Supersedes` section or the `Supersedes:` line, and the `Rejected:` and `Cost:` lines. A difference in the other sections, for example Validations or Checks, does not matter.
       - If the reasons differ, give both and the difference. Do not choose one. The landing commit message is the text at the merge, and the person who merged can have changed it. The body can have changed after the merge.
       - If the script did not read GitHub and the landing commit message has only a subject, say that you did not read the body.
 

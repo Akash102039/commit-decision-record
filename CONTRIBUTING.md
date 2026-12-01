@@ -62,6 +62,7 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 - **Body:** English. Keep doc and section names as they are.
 - **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason.
 - **Summary:** State what the PR does. Do not list every commit.
+- **Supersedes:** If the PR overturns an earlier decision, name it, with the commit, PR or doc section that holds it. Otherwise delete the section.
 - **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.
   - Do not write build, test or link check results. CI shows them.
   - If you did no check beyond CI, write "None beyond CI".

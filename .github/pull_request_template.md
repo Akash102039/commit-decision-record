@@ -9,3 +9,7 @@ Closes #
 ## Summary
 
 <!-- What does this PR do? Do not list every commit. -->
+
+## Supersedes
+
+<!-- If this PR overturns an earlier decision, name it and the commit, PR or doc section that holds it. Otherwise delete this section. -->

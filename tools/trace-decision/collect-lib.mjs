@@ -48,8 +48,8 @@ Output:
   The line "--- pull request: read, #<n>, merged as this commit" means that pull request <n>
   merged as the commit, for example as a squash commit or a merge commit.
   In a pull request body, the script leaves out the HTML comments, for example the hints of the
-  template, and the "## Checks" section of .github/pull_request_template.md. The status line
-  then names them.
+  template. It also leaves out the "## Checks" section, which earlier versions of
+  .github/pull_request_template.md had. The status line then names them.
 
 Exit codes:
   0  The script read all sources.
@@ -93,7 +93,7 @@ function indent(text) {
     .join('\n');
 }
 
-// HTML comments, for example the hints of the template, and the Checks section give no reason for a decision.
+// HTML comments, for example the hints of the template, and the Checks section of earlier PR templates give no reason for a decision.
 // Returns the body without them, and the names of the parts that it left out.
 export function trimBody(body) {
   let text = (body ?? '').replace(/\r/g, '');

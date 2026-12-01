@@ -26,7 +26,7 @@ Rejected: Name the field `Consequences` as in ADR templates — ADR consequences
 Cost: The writer of a commit message checks one more field.
 ```
 
-[Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format) gives all decision fields.
+[Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format) gives all decision fields. A PR body gives the same fields in its Why section, and the body becomes the message of the commit on `main`.
 
 ### An agent finds the reason in Git history
 

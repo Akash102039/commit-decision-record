@@ -2,7 +2,7 @@
 
 ## Why
 
-<!-- Which problem does this PR solve, and why is it a problem? Link the issue or the design section. -->
+<!-- Which problem does this PR solve, and why is it a problem? Link the issue or the design section. If the main decision has rejected options, accepted downsides or evidence, add the Rejected:, Cost: and Evidence: lines of Message format in CONTRIBUTING.md. -->
 
 Closes #
 
@@ -12,7 +12,7 @@ Closes #
 
 ## Breaking change
 
-<!-- Does a repo made from the template need to change its files or settings to take this PR? Then add `!` after the type in the title, and state what breaks and how to migrate. Otherwise delete this section. -->
+<!-- Must the users of the project change their files, settings or code to take this PR? Then add `!` after the type in the title, and state what breaks and how to migrate. Otherwise delete this section. -->
 
 ## Supersedes
 

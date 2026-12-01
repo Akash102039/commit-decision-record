@@ -12,7 +12,7 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 - Work on a feature branch. `main` accepts changes only through a PR (see [Branch protection](docs/development.md#branch-protection)).
 - One PR holds one group of decisions that a reviewer can judge alone. If a PR holds two groups, split it into two PRs.
 - The maintainer merges a PR with a squash merge or a merge commit. With both, the PR title becomes the subject and the PR body becomes the message of the commit that goes into `main`. This commit is the landing commit of the PR.
-- Merge a stack of PRs with a squash merge. Then each PR gets its own landing commit with its own PR body. A merge commit gives one landing commit for the whole stack, and its message holds only the body of the top PR. The bodies of the lower PRs then stay only on GitHub.
+- Prefer a squash merge for a stack of PRs. Then each PR gets its own landing commit with its own PR body. A merge commit gives one landing commit for the whole stack, and its message holds only the body of the top PR. The bodies of the lower PRs then stay only on GitHub.
 - To fix a conflict with `main`, merge `main` into the PR branch, or rebase the branch on `main`. After a rebase, update the PR with `git push --force-with-lease`. For a branch in a stack of PRs, use `gh stack rebase` and `gh stack push`: GitHub merges a stack only when its history is linear.
 - Do not force-push `main`, and do not rewrite the commits that are in `main`.
 
@@ -45,7 +45,7 @@ BREAKING CHANGE: <what breaks and how to migrate>   (use with `!` after the type
 - `Evidence` gives facts that the diff and CI do not show. Examples are a measurement, an experiment or the behavior of an external program. Do not write build or test results, or the results of a grep or a link check. CI checks them.
 - `Cost` gives a downside that the chosen option keeps. A later reader then knows that the downside was accepted and not missed. To remove an accepted downside, first overturn the decision.
 - Write each fact in one field only. A common mistake is to give the reason against an alternative in `Why` and again in `Rejected`. Another is to give a downside of the chosen option in `Why` and not in `Cost`.
-- The PR body has its own sections (see [Pull requests](#pull-requests)).
+- A PR body gives these fields in its Why section (see [Pull requests](#pull-requests)).
 
 ## Text for outside readers
 
@@ -61,9 +61,9 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 
 - **Title:** `<type>[!]: <imperative summary>`, with the types of [Message format](#message-format). The title becomes the subject of the landing commit. If the commits of the PR have different types, use the type of the main decision.
 - **Body:** English. Keep doc and section names as they are.
-- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason.
+- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason. If the main decision has rejected options, accepted downsides or evidence, add the `Rejected:`, `Cost:` and `Evidence:` lines of [Message format](#message-format) after the text. The PR body becomes the landing commit message, so these lines stay in Git also after a squash merge.
 - **Summary:** State what the PR does. Do not list every commit.
-- **Breaking change:** A change is breaking when a repo made from the template must change its files or its settings to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
+- **Breaking change:** A change is breaking when the users of the project must change their files, settings or code to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
 - **Supersedes:** If the PR overturns an earlier decision, name it in this section, with the commit, PR or doc section that holds it. A `Supersedes:` line in a commit of the PR is not enough: after a squash merge, that commit is not in Git. If the PR overturns no decision, delete the section.
 - **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body.
 - **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.

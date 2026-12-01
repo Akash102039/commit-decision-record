@@ -10,7 +10,9 @@ It follows unchanged lines across files when Git detects a move.
 For each local commit, it prints the author date, full message and design doc diff (docs/design/).
 It uses gh to read the pull request of each commit. This includes the body, the commit
 messages and author dates, the design doc diff, and the issues and comments that the pull
-request and its commits name. It prints links for pull requests, issues and comments.
+request and its commits name. A pull request belongs to a commit if the commit is in its
+commit list, or if the pull request merged as the commit, for example as a squash commit.
+It prints links for pull requests, issues and comments.
 By default, it reads at most ${DEFAULT_MAX_REFERENCES} references per run, in this order: the issues that the pull request
 closes, links to one comment, references in the pull request body, and references in commit
 messages. It does not follow references inside those sources.
@@ -34,6 +36,8 @@ Output:
   "not read in full: <reason>" or "not confirmed: <reason>". After "not read in full", the
   text is the part that the script read. The text from Git and GitHub follows its status line,
   with 4 spaces before each line, so that the text cannot look like a status line.
+  The line "--- pull request: read, #<n>, merged as this commit" means that pull request <n>
+  merged as the commit, for example as a squash commit or a merge commit.
   In a pull request body, the script leaves out the HTML comments, for example the hints of the
   template, and the "## Checks" section of .github/pull_request_template.md. The status line
   then names them.
@@ -291,7 +295,9 @@ function readPullRequest(gh, repo, number) {
     const pr = JSON.parse(gh(['api', `repos/${repo}/pulls/${number}`]));
     const { rows, gap } = readList(gh, `repos/${repo}/pulls/${number}/commits`, '[.sha, .commit.author.date, .commit.message]', pr.commits, 'commits');
     const commits = rows.map(([sha, date, message]) => ({ sha, date, message }));
-    return { number, title: pr.title, url: pr.html_url, body: pr.body, files: pr.changed_files, commits, commitGap: gap };
+    // merge_commit_sha gives the commit that a merged pull request merged as. A squash commit is not in the commit list.
+    const landing = pr.merged_at ? pr.merge_commit_sha : undefined;
+    return { number, title: pr.title, url: pr.html_url, body: pr.body, files: pr.changed_files, commits, commitGap: gap, landing };
   } catch (error) {
     return { number, error: errorText(error) };
   }
@@ -341,13 +347,14 @@ function readGitHub(gh, commits, out, maxReferences) {
 
     // GitHub also lists a pull request that has the commit only through its base branch.
     // The commit list of the pull request tells them apart. The exact SHA in the list proves
-    // membership also when the list is not complete.
+    // membership also when the list is not complete. A pull request that merged as the commit
+    // also has it.
     const contains = [];
     const unsure = lookup.gap ? [`the list of pull requests is not complete: ${lookup.gap}`] : [];
     for (const [number] of lookup.rows) {
       const pr = readOnce(number);
       if (pr.error) unsure.push(`#${number}: ${pr.error}`);
-      else if (pr.commits.some((commit) => commit.sha === hash)) contains.push(number);
+      else if (pr.landing === hash || pr.commits.some((commit) => commit.sha === hash)) contains.push(number);
       else if (pr.commitGap) unsure.push(`#${number}: ${pr.commitGap}, without this commit`);
       else continue;
       if (!pr.error) candidates.add(number);
@@ -360,7 +367,8 @@ function readGitHub(gh, commits, out, maxReferences) {
       out.push('--- pull request: read, no pull request contains the commit', '');
     } else {
       confirmed.add(contains[0]);
-      out.push(`--- pull request: read, #${contains[0]}`, '');
+      const mergedAs = pulls.get(contains[0]).landing === hash ? ', merged as this commit' : '';
+      out.push(`--- pull request: read, #${contains[0]}${mergedAs}`, '');
     }
   }
 

@@ -204,6 +204,20 @@ test('GitHub: the script does not take a pull request that has the commit only t
   assert.match(result.stdout, /^--- pull request: read, no pull request contains the commit$/m);
 });
 
+test('GitHub: a squash commit confirms the pull request that merged as it', () => {
+  const result = collectWithGitHub([
+    [`api --paginate repos/o/r/commits/${first}/pulls`, '[5]\n'],
+    ['api --paginate repos/o/r/pulls/5/commits', commitLine('a'.repeat(40), 'feat: inside\n\nWhy: reason inside the pull request')],
+    ['api --paginate repos/o/r/pulls/5/files', ''],
+    ['api repos/o/r/pulls/5', JSON.stringify({ title: 'Squashed', html_url: 'https://github.com/o/r/pull/5', body: '', commits: 1, changed_files: 0, merged_at: '2026-01-02T00:00:00Z', merge_commit_sha: first })],
+    ['pr view 5', ''],
+  ]);
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, /^--- pull request: read, #5, merged as this commit$/m);
+  assert.match(result.stdout, /^=== pull request #5$/m);
+  assert.match(result.stdout, /^ {4}Why: reason inside the pull request$/m);
+});
+
 test('GitHub: the script does not confirm a pull request when GitHub gives only part of its commits', () => {
   const result = collectWithGitHub([
     [`api --paginate repos/o/r/commits/${first}/pulls`, '[5]\n'],

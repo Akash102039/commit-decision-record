@@ -45,5 +45,5 @@ Branches and PRs in `CONTRIBUTING.md` says how the PR body becomes the message o
 
 1. Compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
 2. If the body does not agree with the diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
-3. Merge with the PR body as the message. The person who merges can change it. If you give a different message, keep the Why and Supersedes sections of the body.
-4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why and Supersedes sections of its PR body. After a merge commit of a stack, the message holds only the top PR.
+3. Merge with the PR body as the message. The person who merges can change it. If you give a different message, keep the Why, Breaking change and Supersedes sections of the body.
+4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, the message holds only the top PR. If a section is missing, tell the user. Do not rewrite `main` to fix it.

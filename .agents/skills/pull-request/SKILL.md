@@ -41,9 +41,11 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## Before the merge
 
-With the merge setting `PR_BODY`, the merge copies the PR body into the commit message on `main` by default. The person who merges can still change that message. A merge of a stack makes one such commit for each PR that it includes. Only the message of the selected PR can change, and only through the API. So do these steps for each PR that the merge includes.
+With the merge setting `PR_BODY`, the merge copies the PR body into the commit message on `main` by default. The person who merges can still change that message.
+
+A merge of a stack includes several PRs. Merge a stack with a squash merge. Then each PR gets its own landing commit with its own PR body. Only the message of the selected PR can change, through the API. A merge commit gives one landing commit for the whole stack, with the body of the top PR only. Do these steps for each PR that the merge includes.
 
 1. Compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
 2. If the body does not agree with the diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
 3. Merge with the PR body as the message. If you give a different message, keep the Why and Supersedes sections of the body.
-4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why and Supersedes sections of its PR body.
+4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why and Supersedes sections of its PR body. After a merge commit of a stack, the message holds only the top PR.

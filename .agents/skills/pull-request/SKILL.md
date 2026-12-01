@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Use before you write a PR or an issue.
+description: Use before you write a PR or an issue, and before you merge a PR.
 ---
 
 # Pull request and issue
@@ -38,3 +38,10 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 1. For a PR, add the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Run the cold-read check on it.
 2. Report the PR or issue number and the branch.
+
+## Before the merge
+
+The merge copies the PR body into the commit message on `main`. In a merge of a stack, nobody can change that message.
+
+1. Compare the PR body with the final diff (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
+2. If the body does not agree with the diff, update it (`gh pr edit <number> --body-file <file>`). Run the cold-read check on it.

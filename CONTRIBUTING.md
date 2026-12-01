@@ -12,7 +12,7 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 - Work on a feature branch. `main` accepts changes only through a PR (see [Branch protection](docs/development.md#branch-protection)).
 - One PR holds one group of decisions that a reviewer can judge alone. If a PR holds two groups, split it into two PRs.
 - The maintainer merges a PR with a squash merge or a merge commit. With both, the PR title becomes the subject and the PR body becomes the message of the commit that goes into `main`. This commit is the landing commit of the PR.
-- To fix a conflict with `main`, merge `main` into the PR branch, or rebase the branch on `main`. After a rebase, update the PR with `git push --force-with-lease`.
+- To fix a conflict with `main`, merge `main` into the PR branch, or rebase the branch on `main`. After a rebase, update the PR with `git push --force-with-lease`. For a branch in a stack of PRs, use `gh stack rebase` and `gh stack push`: GitHub merges a stack only when its history is linear.
 - Do not force-push `main`, and do not rewrite the commits that are in `main`.
 
 ## Commits

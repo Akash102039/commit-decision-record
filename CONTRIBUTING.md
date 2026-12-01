@@ -63,6 +63,7 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 - **Body:** English. Keep doc and section names as they are.
 - **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason.
 - **Summary:** State what the PR does. Do not list every commit.
+- **Breaking change:** A change is breaking when a repo made from the template must change its files or its settings to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
 - **Supersedes:** If the PR overturns an earlier decision, name it in this section, with the commit, PR or doc section that holds it. A `Supersedes:` line in a commit of the PR is not enough: after a squash merge, that commit is not in Git. If the PR overturns no decision, delete the section.
 - **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body.
 - **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.

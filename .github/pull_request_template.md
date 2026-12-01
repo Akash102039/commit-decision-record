@@ -10,6 +10,10 @@ Closes #
 
 <!-- What does this PR do? Do not list every commit. -->
 
+## Breaking change
+
+<!-- Does a repo made from the template need to change its files or settings to take this PR? Then add `!` after the type in the title, and state what breaks and how to migrate. Otherwise delete this section. -->
+
 ## Supersedes
 
 <!-- If this PR overturns an earlier decision, name it and the commit, PR or doc section that holds it. Otherwise delete this section. -->

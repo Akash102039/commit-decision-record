@@ -72,4 +72,4 @@ Docs show only the current state. Commit bodies show why a decision changed (see
 - Report each source that the script of step 5 marks as "not read" as not read, and each source that it marks as "not read in full" as read in part. Do this also when you found a design section.
 - For a commit whose pull request is "not confirmed", say that its pull request is not known. Report what you read from each candidate pull request apart from that.
 - Before you overturn a decision, give the user what you found. The maintainer decides.
-- After the maintainer decides, update the docs as `docs/doc-rules.md` says. Put `Supersedes:` in the commit body.
+- After the maintainer decides, update the docs as `docs/doc-rules.md` says. Name the overturned decision in the `## Supersedes` section of the PR body.

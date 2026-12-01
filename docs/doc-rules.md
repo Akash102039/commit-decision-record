@@ -82,7 +82,7 @@ Only the maintainer can decide to change a rule. If a doc and the code do not ag
 - **Format**: Use GitHub Markdown, so that every editor can read and write it.
   - Use lowercase English for file and folder names, with `-` between words, for example `design/architecture.md`. Keep conventional uppercase names, for example `README.md` and `GLOSSARY.md`.
   - Use relative links, for example `[Rules](design/overview.md#rules)`. The anchor is the heading id that GitHub makes.
-  - Use `![description](path)` for images. Use `> [!IMPORTANT]` for notes.
+  - Use `![description](path)` for images.
   - Do not use syntax that only one editor knows, for example `[[wikilink]]` or `![[embed]]`. Do not add frontmatter to docs.
 - **Sentences** (ASD-STE100):
   - One sentence gives one fact. One instruction gives one action.

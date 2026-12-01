@@ -76,8 +76,9 @@ Only the maintainer can decide to change a rule. If a doc and the code do not ag
   - In a doc for people, give complete commands that a reader can copy and run. Put other paths in a variable first. Use the variable in the commands after it.
 - **Commands and scripts in skills**: The goal is that an AI assistant that follows a skill does not misjudge a result. The AI assistant knows how complete each result is, and whether the result answers its query.
   - A command can have a placeholder, for example `<hash>`. The AI assistant replaces it.
-  - A command must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays.
-  - Put commands that run in a fixed order, with no judgment between them, into a script in `tools/`, with tests.
+  - A command or a script must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays.
+  - A step that needs no judgment runs one command of an existing program, for example `git log`, or a script in `tools/` with tests.
+  - A step can run other commands when the AI assistant does not use the result as a conclusion.
 - **Languages**:
   - Write code, comments, docs, commits, PRs and issues in English.
   - AI assistants write explanations and reports in the conversation in the language that the user uses.

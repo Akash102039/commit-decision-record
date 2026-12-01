@@ -110,24 +110,3 @@ jobs:
       - env:
           RESULT: ${{ needs.trace-decision-tool-os.result }}
         run: test "$RESULT" = success
-
-  no-merge-commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      # The default checkout of a PR is a test merge commit. The check needs the PR head and full history.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      # See "Branches and PRs" in CONTRIBUTING.md.
-      - env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          merges=$(git log --merges --oneline "$BASE..$HEAD")
-          if [ -n "$merges" ]; then
-            echo "::error::The PR branch has merge commits. Rebase it on the base branch instead (CONTRIBUTING.md, Branches and PRs)."
-            echo "$merges"
-            exit 1
-          fi

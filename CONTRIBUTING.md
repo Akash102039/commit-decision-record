@@ -13,7 +13,7 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 - One PR holds one group of decisions that a reviewer can judge alone. If a PR holds two groups, split it into two PRs.
 - The maintainer merges a PR with a merge commit.
 - Before the merge, you can amend, reorder and split the commits of a PR branch, for example to fix the commit structure after a review. Then update the PR with `git push --force-with-lease`. Do not force-push `main`, and do not rewrite the commits that are in `main`.
-- If your PR branch has a conflict with `main`, rebase the branch on the latest `main`. Then update the PR with `git push --force-with-lease`. Do not merge `main` into the branch. The CI job `no-merge-commits` fails on a PR branch that has a merge commit.
+- If your PR branch has a conflict with `main`, rebase the branch on the latest `main`. Then update the PR with `git push --force-with-lease`. Do not merge `main` into the branch.
 
 ## Commits
 

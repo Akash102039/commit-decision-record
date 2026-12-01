@@ -46,7 +46,6 @@ When a job fails, reproduce and fix it on your computer:
 - `build-and-test`: Run the commands in [Build and test](#build-and-test).
 - `markdown-links`: A relative link points to a missing file, or an anchor matches no heading. Run the link check below, and fix the links that it shows.
 - `trace-decision-tool`: A test of `tools/trace-decision/` fails on one OS. The failed `trace-decision-tool-os` job names the OS. Run the tests below, and fix the script or the test.
-- `no-merge-commits`: The PR branch has a merge commit. Rebase the branch (see [Branches and PRs in CONTRIBUTING.md](../CONTRIBUTING.md#branches-and-prs)).
 
 The link check tool is in `tools/markdown-links/`. To run it on your computer, install [Node.js](https://nodejs.org/). Then run:
 

@@ -17,10 +17,11 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 
 ## Commits
 
-- **One decision per commit.** Then `git blame` and a search of the log point to the reason.
-- **Moves and rewrites go in different commits.** A commit that renames a file, splits a file or moves a section does not change the content. Then `git log --follow` and `git log -L` can follow the text.
+- **The PR body gives the reason of the PR.** It becomes the message of the landing commit (see [Branches and PRs](#branches-and-prs)). A reason for a smaller choice can also be in a commit of the PR or in a review thread.
 - **Write the reason when you make the decision.** After the conversation ends, nobody can find the reason again.
-- **A decision to change nothing also gets a commit.** Use `git commit --allow-empty` with only a message.
+- **Name the old place of moved text.** If a PR renames a file, splits a file or moves a section, its body names the old and the new place. `git log --follow` follows a renamed file, but `git log -L` does not follow a section to a different file.
+- One decision per commit, and moves in other commits than rewrites, make a PR easier to review. They are not required.
+- A decision to change nothing has no diff. Write it as a rejected option in the doc of the area (see Where to write in [docs/doc-rules.md](docs/doc-rules.md#where-to-write)).
 
 ### Message format
 
@@ -43,6 +44,7 @@ BREAKING CHANGE: <what breaks and how to migrate>   (use with `!` after the type
 - `Evidence` gives facts that the diff and CI do not show. Examples are a measurement, an experiment or the behavior of an external program. Do not write build or test results, or the results of a grep or a link check. CI checks them.
 - `Cost` gives a downside that the chosen option keeps. A later reader then knows that the downside was accepted and not missed. To remove an accepted downside, first overturn the decision.
 - Write each fact in one field only. A common mistake is to give the reason against an alternative in `Why` and again in `Rejected`. Another is to give a downside of the chosen option in `Why` and not in `Cost`.
+- The PR body has its own sections (see [Pull requests](#pull-requests)).
 
 ## Text for outside readers
 
@@ -73,7 +75,7 @@ Use a template in `.github/ISSUE_TEMPLATE/`. Complete all required fields. Compl
 2. Check these items:
    - Can a reader understand the outside text (PR, issue, commit body, comment) with only the diff and the repo? Does it point to the conversation or use a temporary name?
    - Does the change affect a behavior, parameter, setting or command that a doc describes? If yes, change the doc and the `--help` text in the same commit.
-   - Does the change add or change a decision? If yes, does the commit body give the reason?
+   - Does the change add or change a decision? If yes, does the PR body or a commit body give the reason?
    - Does a doc tell how something changed? Docs give only the current state (see [Writing style](docs/doc-rules.md#writing-style)).
 
 <!-- TEMPLATE: Add the checks that CI cannot do, for example a manual check of visuals on a real device. -->
@@ -88,6 +90,7 @@ AI assistants search history with the skill `trace-decision`. They use it only w
 
 | Approach | Why not |
 |---|---|
+| Each commit inside a PR as the unit of the decision record | It needs a rewrite of PR branches, a check of the commit structure and one merge method. The problems that these rules prevent did not occur, and their costs did |
 | Rebase merge | It puts each commit of a PR on the first-parent line of `main` without the PR body. Then the landing commits do not hold the reason of the PR |
 | `Design: <doc>#<section>` line in the commit body | Nobody can change the line after the commit, but a heading can change, so the link breaks. A comment next to the code links the design section, and anybody can fix the comment when the heading changes. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Do not repeat in the commit body a reason that a doc gives | A commit body is dated history and does not change. The doc gives the current reason, so the two do not compete. [Message format](#message-format) gives the commit body the `Rejected` and `Cost` fields, and the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads them there |

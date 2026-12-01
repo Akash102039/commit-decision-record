@@ -36,12 +36,14 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## After you open
 
-1. For a PR, add the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Run the cold-read check on it.
+1. For a PR, write the comment for the reviewer (Pull requests in `CONTRIBUTING.md`). Run the cold-read check on the draft, then post it. The approval to open the PR covers this comment.
 2. Report the PR or issue number and the branch.
 
 ## Before the merge
 
-The merge copies the PR body into the commit message on `main`. A merge of a stack makes one such commit for each PR that it includes, and nobody can change their messages at the merge. So do these steps for each PR that the merge includes.
+With the merge setting `PR_BODY`, the merge copies the PR body into the commit message on `main` by default. The person who merges can still change that message. A merge of a stack makes one such commit for each PR that it includes. Only the message of the selected PR can change, and only through the API. So do these steps for each PR that the merge includes.
 
 1. Compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
-2. If the body does not agree with the diff, update it (`gh pr edit <number> --body-file <file>`). Run the cold-read check on it.
+2. If the body does not agree with the diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
+3. Merge with the PR body as the message. If you give a different message, keep the Why and Supersedes sections of the body.
+4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why and Supersedes sections of its PR body.

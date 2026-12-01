@@ -77,8 +77,7 @@ Only the maintainer can decide to change a rule. If a doc and the code do not ag
 - **Commands and scripts in skills**: The goal is that an AI assistant that follows a skill does not misjudge a result. The AI assistant knows how complete each result is, and whether the result answers its query.
   - A command can have a placeholder, for example `<hash>`. The AI assistant replaces it.
   - A command or a script must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays.
-  - A step that needs no judgment runs one command of an existing program, for example `git log`, or a script in `tools/` with tests.
-  - A step can run other commands when the AI assistant does not use the result as a conclusion.
+  - A command can give a wrong or incomplete result and not say so. Do not handle such a case in the skill text. Handle it in a script in `tools/` with tests. Examples of such text are an error branch, a check after the command, and a second run with other options.
 - **Languages**:
   - Write code, comments, docs, commits, PRs and issues in English.
   - AI assistants write explanations and reports in the conversation in the language that the user uses.

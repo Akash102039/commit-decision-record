@@ -41,7 +41,7 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## Before the merge
 
-The merge copies the PR body into the commit message on `main`. In a merge of a stack, nobody can change that message.
+The merge copies the PR body into the commit message on `main`. A merge of a stack makes one such commit for each PR that it includes, and nobody can change their messages at the merge. So do these steps for each PR that the merge includes.
 
-1. Compare the PR body with the final diff (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
+1. Compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
 2. If the body does not agree with the diff, update it (`gh pr edit <number> --body-file <file>`). Run the cold-read check on it.

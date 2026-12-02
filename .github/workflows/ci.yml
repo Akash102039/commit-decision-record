@@ -15,7 +15,7 @@ jobs:
       tools: ${{ steps.diff.outputs.tools }}
     steps:
       # For a PR, HEAD is GitHub's test merge commit: HEAD^1 is the base, HEAD^2 is the PR head.
-      # For a push to main from a merged PR, HEAD is the merge commit with the same parents.
+      # For a push to main from a PR that merged with a merge commit, HEAD is that merge commit, with the same parents.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -34,7 +34,7 @@ jobs:
             if git merge-base --is-ancestor 'HEAD^1' 'HEAD^2'; then set_outputs false false false; else set_outputs true true true; fi
             exit 0
           elif git merge-base --is-ancestor "$BEFORE" HEAD 2> /dev/null; then
-            # A direct push: compare with main before the push, because one push can hold several commits.
+            # A squash merge or a direct push: compare with main before the push. One direct push can hold several commits.
             base=$BEFORE
           else
             # A force push or a new branch has no earlier state to compare with.
@@ -47,7 +47,7 @@ jobs:
           code=false; docs=false; tools=false
           # Files that the build and the tests do not read. A file type that is not listed counts as code.
           # TEMPLATE: Add the paths of your project that the build and the tests do not read.
-          noncode='\.md$|^\.github/ISSUE_TEMPLATE/|^\.github/rulesets/|^docs/|^tools/markdown-links/|^tools/trace-decision/|^\.githooks/|^\.gitignore$|^LICENSE$'
+          noncode='\.md$|^\.github/ISSUE_TEMPLATE/|^\.github/rulesets/|^docs/|^tools/markdown-links/|^tools/trace-decision/|^tools/pr-description/|^\.githooks/|^\.gitignore$|^LICENSE$'
           if printf '%s' "$changed" | grep -qvE "$noncode"; then code=true; fi
           if printf '%s' "$changed" | grep -qE '\.md$|^tools/markdown-links/|^\.github/workflows/' || [ -n "$removed" ]; then docs=true; fi
           if printf '%s' "$changed" | grep -qE '^tools/trace-decision/|^\.github/workflows/'; then tools=true; fi
@@ -110,24 +110,3 @@ jobs:
       - env:
           RESULT: ${{ needs.trace-decision-tool-os.result }}
         run: test "$RESULT" = success
-
-  no-merge-commits:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      # The default checkout of a PR is a test merge commit. The check needs the PR head and full history.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      # See "Branches and PRs" in CONTRIBUTING.md.
-      - env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          merges=$(git log --merges --oneline "$BASE..$HEAD")
-          if [ -n "$merges" ]; then
-            echo "::error::The PR branch has merge commits. Rebase it on the base branch instead (CONTRIBUTING.md, Branches and PRs)."
-            echo "$merges"
-            exit 1
-          fi

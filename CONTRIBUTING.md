@@ -11,16 +11,18 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 
 - Work on a feature branch. `main` accepts changes only through a PR (see [Branch protection](docs/development.md#branch-protection)).
 - One PR holds one group of decisions that a reviewer can judge alone. If a PR holds two groups, split it into two PRs.
-- The maintainer merges a PR with a merge commit.
-- Before the merge, you can amend, reorder and split the commits of a PR branch, for example to fix the commit structure after a review. Then update the PR with `git push --force-with-lease`. Do not force-push `main`, and do not rewrite the commits that are in `main`.
-- If your PR branch has a conflict with `main`, rebase the branch on the latest `main`. Then update the PR with `git push --force-with-lease`. Do not merge `main` into the branch. The CI job `no-merge-commits` fails on a PR branch that has a merge commit.
+- The maintainer merges a PR with a squash merge or a merge commit. With both, the PR title becomes the subject and the PR body becomes the message of the commit that goes into `main`. This commit is the landing commit of the PR.
+- Prefer a squash merge for a stack of PRs. Then each PR gets its own landing commit with its own PR body. A merge commit gives one landing commit for the whole stack, and its message holds only the body of the top PR. The bodies of the lower PRs then stay only on GitHub.
+- To fix a conflict with `main`, merge `main` into the PR branch, or rebase the branch on `main`. After a rebase, update the PR with `git push --force-with-lease`. For a branch in a stack of PRs, use `gh stack rebase` and `gh stack push`: GitHub merges a stack only when its history is linear.
+- Do not force-push `main`, and do not rewrite the commits that are in `main`.
 
 ## Commits
 
-- **One decision per commit.** Then `git blame` and a search of the log point to the reason.
-- **Moves and rewrites go in different commits.** A commit that renames a file, splits a file or moves a section does not change the content. Then `git log --follow` and `git log -L` can follow the text.
+- **The PR body gives the reason of the PR.** It becomes the message of the landing commit (see [Branches and PRs](#branches-and-prs)). A reason for a smaller choice can also be in a commit of the PR or in a review thread.
 - **Write the reason when you make the decision.** After the conversation ends, nobody can find the reason again.
-- **A decision to change nothing also gets a commit.** Use `git commit --allow-empty` with only a message.
+- **Name the old place of moved text.** If a PR renames a file, splits a file or moves a section, its body names the old and the new place. `git log --follow` follows a renamed file, but `git log -L` does not follow a section to a different file.
+- One decision per commit, and moves in other commits than rewrites, make a PR easier to review. They are not required.
+- A decision to change nothing has no diff. Write it as a rejected option in the doc of the area (see Where to write in [docs/doc-rules.md](docs/doc-rules.md#where-to-write)).
 
 ### Message format
 
@@ -43,6 +45,7 @@ BREAKING CHANGE: <what breaks and how to migrate>   (use with `!` after the type
 - `Evidence` gives facts that the diff and CI do not show. Examples are a measurement, an experiment or the behavior of an external program. Do not write build or test results, or the results of a grep or a link check. CI checks them.
 - `Cost` gives a downside that the chosen option keeps. A later reader then knows that the downside was accepted and not missed. To remove an accepted downside, first overturn the decision.
 - Write each fact in one field only. A common mistake is to give the reason against an alternative in `Why` and again in `Rejected`. Another is to give a downside of the chosen option in `Why` and not in `Cost`.
+- A PR body gives the `Rejected:`, `Cost:` and `Evidence:` lines in its Why section, and has its own Breaking change and Supersedes sections (see [Pull requests](#pull-requests)).
 
 ## Text for outside readers
 
@@ -54,14 +57,19 @@ The reader of a PR, an issue, a commit body, a comment or a design doc has only 
 
 ## Pull requests
 
-Fill every section of [.github/pull_request_template.md](.github/pull_request_template.md).
+Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR body becomes the message of the landing commit, so it holds only the record of the PR. Delete the comments of the template.
 
-- **Title:** `<type>[!]: <imperative summary>`, with the types of [Message format](#message-format). The title becomes the subject of the merge commit. If the commits of the PR have different types, use the type of the main decision.
+- **Title:** `<type>[!]: <imperative summary>`, with the types of [Message format](#message-format). The title becomes the subject of the landing commit. If the commits of the PR have different types, use the type of the main decision.
 - **Body:** English. Keep doc and section names as they are.
-- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason. The reason for each smaller decision goes in the `Why` of its commit.
+- **Why:** State the problem and why it is a problem. Link the issue or the design section that holds the reason. If the main decision has rejected options, accepted downsides or evidence, add the `Rejected:`, `Cost:` and `Evidence:` lines of [Message format](#message-format) after the text. The PR body becomes the landing commit message, so these lines stay in Git also after a squash merge.
 - **Summary:** State what the PR does. Do not list every commit.
-- **To reviewer:** Name the main files and the files that only follow the change. Name the commits that only move or rename.
-- **Validations:** Write the commands that you ran and the results that you saw. Do not write a result that you did not see. For a visual change, attach a screenshot.
+- **Breaking change:** A change is breaking when the users of the project must change their files, settings or code to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
+- **Supersedes:** If the PR overturns an earlier decision, name it in this section, with the commit, PR or doc section that holds it. A `Supersedes:` line in a commit of the PR is not enough: after a squash merge, that commit is not in Git. If the PR overturns no decision, delete the section.
+- **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body.
+- **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.
+  - Do not write build, test or link check results. CI shows them.
+  - If you did no check beyond CI, write "None beyond CI".
+  - For a visual change, attach a screenshot.
 
 ## Issues
 
@@ -73,7 +81,7 @@ Use a template in `.github/ISSUE_TEMPLATE/`. Complete all required fields. Compl
 2. Check these items:
    - Can a reader understand the outside text (PR, issue, commit body, comment) with only the diff and the repo? Does it point to the conversation or use a temporary name?
    - Does the change affect a behavior, parameter, setting or command that a doc describes? If yes, change the doc and the `--help` text in the same commit.
-   - Does the change add or change a decision? If yes, does the commit body give the reason?
+   - Does the change add or change a decision? If yes, does the PR body or a commit body give the reason?
    - Does a doc tell how something changed? Docs give only the current state (see [Writing style](docs/doc-rules.md#writing-style)).
 
 <!-- TEMPLATE: Add the checks that CI cannot do, for example a manual check of visuals on a real device. -->
@@ -88,9 +96,10 @@ AI assistants search history with the skill `trace-decision`. They use it only w
 
 | Approach | Why not |
 |---|---|
-| Squash merge | The commits of a PR and their `Why` become one commit. Moves and rewrites can then not be traced apart |
-| Rebase merge | It keeps the commits, but their hashes change, and the PR boundary disappears. A merge commit keeps the boundary and the hashes |
-| Merge `main` into a PR branch to fix a conflict | The PR commits go into `main` as they are, so this merge commit stays in the history. It adds a branch that has no relation to a decision. A rebase changes hashes too, but those commits are not in `main` before the PR merges |
-| Never rewrite pushed commits | A review can find a commit that breaks the rules in [Commits](#commits), for example a move and a rewrite in one commit. A new commit cannot split it. Only the commits in `main` must keep their hashes, and the commits of a PR branch are not in `main` before the merge |
+| Each commit inside a PR as the unit of the decision record | It needs a rewrite of PR branches, a check of the commit structure and one merge method. The problems that these rules prevent did not occur, and their costs did |
+| Rebase merge | It puts each commit of a PR on the first-parent line of `main` without the PR body. Then the landing commits do not hold the reason of the PR |
+| One default merge method | With the PR body as the commit message, a squash merge and a merge commit both put the PR body on the landing commit. A project that wants one method turns the other off |
+| Require a squash merge for a stack of PRs | CI does not see the merge method that the person who merges selects, so the rule would have no check. A stack is rare, and a merge commit of a stack loses only the bodies of the lower PRs from Git |
+| An empty merge commit message | The reason of the PR then stays only on GitHub. The landing commit in `main` is the record that a review saw, the cheapest entry, and the one that an agent with no network can read |
 | `Design: <doc>#<section>` line in the commit body | Nobody can change the line after the commit, but a heading can change, so the link breaks. A comment next to the code links the design section, and anybody can fix the comment when the heading changes. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Do not repeat in the commit body a reason that a doc gives | A commit body is dated history and does not change. The doc gives the current reason, so the two do not compete. [Message format](#message-format) gives the commit body the `Rejected` and `Cost` fields, and the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads them there |

@@ -1,24 +1,19 @@
-<!-- The reader did not see the conversation that made this PR. Do not write "as you said", "earlier", "option B" or a temporary name from the conversation. A reader must understand the text with only the diff and the repo. One PR holds one group of decisions that a reviewer can judge alone. -->
+<!-- This body becomes the message of the commit that goes into main, so delete each comment. Pull requests in CONTRIBUTING.md gives the rules. -->
 
 ## Why
 
-<!-- Why do you open this PR? Which problem does it solve? If necessary, tell why it is a problem or why the problem exists. Write the reason for each smaller decision and implementation detail in the `Why:` of its commit. -->
+<!-- Which problem does this PR solve, and why is it a problem? Link the issue or the design section. If the main decision has rejected options, accepted downsides or evidence, add the Rejected:, Cost: and Evidence: lines of Message format in CONTRIBUTING.md. -->
 
-Closes # <!-- issue id here -->
+Closes #
 
 ## Summary
 
-<!-- What does this PR do? How does it solve the problem above? -->
+<!-- What does this PR do? Do not list every commit. -->
 
-## To reviewer
+## Breaking change
 
-<!-- Where to start. Which files hold the main change, and which files only follow it. Name the commits that only move or rename. -->
+<!-- Must the users of the project change their files, settings or code to take this PR? Then add `!` after the type in the title, and state what breaks and how to migrate. Otherwise delete this section. -->
 
-## Validations
+## Supersedes
 
-<!-- Write what you did and what you saw. For a visual change, attach a screenshot. -->
-
-## Checks
-
-- [ ] If you changed code, the commands in Build and test in `docs/development.md` pass
-- [ ] The same commit updates the affected docs and `--help` text
+<!-- If this PR overturns an earlier decision, name it and the commit, PR or doc section that holds it. Otherwise delete this section. -->

@@ -29,7 +29,7 @@ Rejected: Name the field `Consequences` as in ADR templates — ADR consequences
 Cost: The writer of a commit message checks one more field.
 ```
 
-[Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format) gives all decision fields.
+[Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format) gives all decision fields. A PR body gives the same fields in its Why section, and the body becomes the message of the commit on `main`.
 
 ### An agent finds the reason in Git history
 
@@ -37,7 +37,7 @@ Ask an agent: "Why do commit messages have no `Status` field, as ADRs do?" The r
 
 ### The docs show only the current state
 
-When a commit changes a decision, it also changes the affected docs. When it overturns a decision, it also adds `Supersedes:`. The old reason stays only in Git history. An agent reads the history only when it needs it (see [History in CONTRIBUTING.md](CONTRIBUTING.md#history)).
+When a commit changes a decision, it also changes the affected docs. When a PR overturns a decision, its body names the old decision in a `## Supersedes` section, and the body goes into the commit on `main`. One exception: a merge commit of a stack of PRs holds only the body of the top PR. The old reason stays only in Git history. An agent reads the history only when it needs it (see [History in CONTRIBUTING.md](CONTRIBUTING.md#history)).
 
 ## Compared with ADR
 
@@ -45,11 +45,11 @@ An architecture decision record (ADR) keeps each decision in its own file. This 
 
 | Question | ADR | commit-decision-record |
 |---|---|---|
-| Where is the reason? | One file for each decision, for example in `docs/adr/` | The body of the commit that makes the change (see [Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format)) |
+| Where is the reason? | One file for each decision, for example in `docs/adr/` | The message of the commit that brings the change into `main`. It holds the PR body (see [Pull requests in CONTRIBUTING.md](CONTRIBUTING.md#pull-requests)) |
 | Where is the context of a decision? | A Context section that the author writes | The repository at the commit shows the code and docs at that time. The commit message gives the reason and the facts that the diff does not show (see [Message format in CONTRIBUTING.md](CONTRIBUTING.md#message-format)) |
 | Where is the current decision? | Follow the chain of ADRs. One ADR can supersede or amend another | The docs. They show only the current state |
 | Which docs must a change of a decision update? | The docs that describe the behavior, and a new ADR file | The docs that describe the behavior. The reason goes into the commit message, which the change needs anyway |
-| What happens when a decision is overturned? | A new ADR. The old ADR is marked superseded and stays in the repository | A new commit with `Supersedes:`. The docs change to the new decision. The old reason stays only in Git history |
+| What happens when a decision is overturned? | A new ADR. The old ADR is marked superseded and stays in the repository | A PR whose body has a `## Supersedes` section. The docs change to the new decision. The old reason stays only in Git history |
 | What does an AI agent read? | All ADRs in the repository, also the superseded ones | Only the current docs. The `trace-decision` skill searches history when it is needed ([History in CONTRIBUTING.md](CONTRIBUTING.md#history)) |
 | How does code point to its decision? | A link that somebody adds by hand | A comment next to the code links the design section. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Can the record and the change get out of step? | Yes. The ADR is a separate file | No. The reason is in the same commit as the change |
@@ -62,7 +62,6 @@ Use this template if:
 
 - AI coding agents work in the repository: they write, change or review code, with or without people.
 - You want to keep the reason for each decision, and you do not want to spend time on separate records.
-- You can merge each PR with a merge commit, not with **Squash and merge** or **Rebase and merge**. [Rejected approaches in CONTRIBUTING.md](CONTRIBUTING.md#rejected-approaches) gives the reasons.
 
 Use ADRs if people must read the decisions without Git, for example on a website for stakeholders.
 
@@ -91,6 +90,9 @@ Use ADRs if people must read the decisions without Git, for example on a website
 <summary>Other setup steps: CI, labels, merge settings, branch protection, security, README, license</summary>
 
 1. In `.github/workflows/ci.yml`, remove the comment marks from the `build-and-test` job. Add the setup step for your language. Add `build-and-test` to `required_status_checks` in `.github/rulesets/main.json`.
+
+   Optional: `.github/workflows/pr-description.yml` fails when the PR body gives no reason. The PR body becomes the commit message, and people often leave it empty. In a project where people write most PRs, add `pr-description` to `required_status_checks`. To drop the check, first remove `pr-description` from `required_status_checks` if you added it, and apply the ruleset again (see [Ruleset in docs/development.md](docs/development.md#ruleset)). GitHub waits for each required check, also when no workflow reports it. Then delete the workflow and `tools/pr-description/`. `git grep -n pr-description` then lists the text that still names them. Remove that text too.
+
 2. Make the labels that the issue templates use:
 
    ```sh
@@ -101,11 +103,13 @@ Use ADRs if people must read the decisions without Git, for example on a website
    gh label create type/ci --description "A problem with CI or a check"
    ```
 
-3. Set how PRs merge. This repo setting applies to the pull requests into every branch. It turns off squash merge and rebase merge. It makes the PR title the default subject of the merge commit, with an empty default body. Run the command in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
+3. Set how PRs merge. This repo setting applies to the pull requests into every branch. It allows squash merge and merge commits, and turns off rebase merge. With both methods, the PR title becomes the subject and the PR body becomes the message of the commit that goes into the base branch. A rebase merge puts each commit of the PR on the base branch without the PR body. Run the command in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
 
    ```sh
-   gh api -X PATCH repos/{owner}/{repo} -F allow_squash_merge=false -F allow_rebase_merge=false -f merge_commit_title=PR_TITLE -f merge_commit_message=BLANK
+   gh api -X PATCH repos/{owner}/{repo} -F allow_squash_merge=true -F allow_merge_commit=true -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY -f merge_commit_title=PR_TITLE -f merge_commit_message=PR_BODY
    ```
+
+   Optional: keep only squash merge. A merge commit of a stack of PRs gives one commit for the whole stack, with the body of the top PR only. To turn merge commits off, use `-F allow_merge_commit=false` in the command, and `"allowed_merge_methods": ["squash"]` in `.github/rulesets/main.json`.
 
    Optional: enable **Automatically delete head branches** in **Settings** → **General** → **Pull Requests**. GitHub attempts to delete an eligible head branch after its pull request merges. See [Managing the automatic deletion of branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches).
 
@@ -131,5 +135,5 @@ The template gives:
 - `docs/design/`: the design rules, the glossary and the architecture.
 - `SECURITY.md`: how to report a vulnerability.
 - `.agents/skills/`: procedures for AI assistants (commit, PR, reviews, decision history).
-- `.github/`: issue templates, the PR template and the CI workflow.
+- `.github/`: issue templates, the PR template, the CI workflow and an optional check of the PR body (`pr-description.yml`).
 - `.github/rulesets/main.json` and `.githooks/pre-push`: two methods to protect `main`. A project keeps one of them.

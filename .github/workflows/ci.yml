@@ -42,7 +42,8 @@ jobs:
             set_outputs true true true true; exit 0
           fi
           # Without quotePath=false, Git quotes paths with non-ASCII characters, and the patterns below do not match them.
-          changed=$(git -c core.quotePath=false diff --name-only "$base" HEAD)
+          # Without --no-renames, a moved file gives only its new path, and the job of its old folder does not run.
+          changed=$(git -c core.quotePath=false diff --no-renames --name-only "$base" HEAD)
           # A deleted or renamed file of any type can break a relative link in a .md file.
           removed=$(git -c core.quotePath=false diff --name-only --diff-filter=DR "$base" HEAD)
           code=false; docs=false; tools=false; review_design=false

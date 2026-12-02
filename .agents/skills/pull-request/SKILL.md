@@ -41,9 +41,9 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## Before the merge
 
-Branches and PRs in `CONTRIBUTING.md` says how the PR body becomes the message of the landing commit, also in a merge of a stack. Do these steps for each PR that the merge includes.
+Branches and PRs in `CONTRIBUTING.md` says how the PR body becomes the message of the landing commit, also in a merge of a stack.
 
-1. Compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
-2. If the body does not agree with the diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
-3. Merge with the PR body as the message. The person who merges can change it. If you give a different message, keep the Why, Breaking change and Supersedes sections of the body.
-4. After the merge, read the message of each landing commit (`git log -1 --format=%B <hash>`). Make sure that it holds the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, the message holds only the top PR. If a section is missing, tell the user. Do not rewrite `main` to fix it.
+1. For each PR that the merge includes, compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
+2. If a body does not agree with its diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
+3. Merge one time: the PR, or the stack from its top PR. Do not merge the PRs of a stack one by one. Use the PR body as the message. The person who merges can change it. If you give a different message, keep the Why, Breaking change and Supersedes sections of the body.
+4. After the merge, get the landing commit of each merged PR from GitHub: `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid`. A merge on GitHub does not update the local clone. Read the message with `gh api repos/{owner}/{repo}/commits/<hash> --jq .commit.message`. Make sure that it holds the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, the message holds only the top PR. If a section is missing, tell the user. Do not rewrite `main` to fix it.

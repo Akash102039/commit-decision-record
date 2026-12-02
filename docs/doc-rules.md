@@ -74,8 +74,10 @@ Only the maintainer can decide to change a rule. If a doc and the code do not ag
 - **Commands**:
   - Do not write a local path of any person.
   - In a doc for people, give complete commands that a reader can copy and run. Put other paths in a variable first. Use the variable in the commands after it.
-  - In a skill, a command can have a placeholder, for example `<hash>`. The AI assistant replaces it.
-  - A command in a skill must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays. Then empty output means that a valid query found nothing.
+- **Commands and scripts in skills**: The goal is that an AI assistant that follows a skill does not misjudge a result. The AI assistant knows how complete each result is, and whether the result answers its query.
+  - A command can have a placeholder, for example `<hash>`. The AI assistant replaces it.
+  - A command or a script must fail with an error when its input is wrong, for example a path that does not exist or a placeholder that stays.
+  - A command can give a wrong or incomplete result and not say so. Do not handle such a case in the skill text. Handle it in a script in `tools/` with tests. Examples of such text are an error branch, a check after the command, and a second run with other options.
 - **Languages**:
   - Write code, comments, docs, commits, PRs and issues in English.
   - AI assistants write explanations and reports in the conversation in the language that the user uses.

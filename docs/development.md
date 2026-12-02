@@ -80,19 +80,19 @@ The input and the exit codes of the script are in its `--help` text.
 
 The repo setting for merges applies to the pull requests into every branch. It allows squash merge and merge commits, and turns off rebase merge. With both methods, the PR title becomes the subject and the PR body becomes the message of the commit that goes into the base branch (see [Branches and PRs in CONTRIBUTING.md](../CONTRIBUTING.md#branches-and-prs)). A rebase merge puts each commit of the PR on the base branch without the PR body.
 
-The maintainer applies the setting once, and again if it changes:
+The maintainer applies the setting once, and again if it changes. Run the commands in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
 
 ```sh
-gh api -X PATCH repos/{{OWNER}}/{{REPO}} -F allow_squash_merge=true -F allow_merge_commit=true -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY -f merge_commit_title=PR_TITLE -f merge_commit_message=PR_BODY
+gh api -X PATCH 'repos/{owner}/{repo}' -F allow_squash_merge=true -F allow_merge_commit=true -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY -f merge_commit_title=PR_TITLE -f merge_commit_message=PR_BODY
 ```
 
 To check the setting, for example before a merge from the command line:
 
 ```sh
-gh api repos/{{OWNER}}/{{REPO}} --jq '{squash: .squash_merge_commit_message, merge: .merge_commit_message, rebase: .allow_rebase_merge}'
+gh api 'repos/{owner}/{repo}' --jq '{squash: .allow_squash_merge, squash_message: .squash_merge_commit_message, merge: .allow_merge_commit, merge_message: .merge_commit_message, rebase: .allow_rebase_merge}'
 ```
 
-Each merge method that the repo allows must show `PR_BODY`, and `rebase` must be `false`.
+For each merge method that shows `true`, its message must be `PR_BODY`. `rebase` must be `false`.
 
 Optional: keep only squash merge. A merge commit of a stack of PRs gives one commit for the whole stack, with the body of the top PR only. To turn merge commits off, use `-F allow_merge_commit=false` in the command, and `"allowed_merge_methods": ["squash"]` in `.github/rulesets/main.json`.
 

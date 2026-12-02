@@ -76,10 +76,10 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later.
 
 1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
-2. Do not change the commit message at the merge: not in the merge dialog, and not with `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. If the message needs a change, edit the PR body instead, so that the change stays visible on the PR.
+2. Do not change the commit subject or message at the merge: not in the merge dialog, and not with `--subject`, `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. The subject ends with the PR number, which `trace-decision` uses to find the PR. If the message needs a change, edit the PR title or body instead, so that the change stays visible on the PR.
 3. Before you confirm the merge, make sure that the message will hold the PR body.
-   - In the merge dialog on GitHub, read the message.
-   - From the command line, no message shows. Check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
+   - In the merge dialog of a single PR on GitHub, read the message.
+   - For a stack on GitHub, and for a merge from the command line, you cannot read the message before the merge. Check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
    - If the message or the setting does not give the PR body, or you cannot check it, stop and fix the merge settings.
 4. Merge a stack in one operation. A merge of one PR at a time leaves `main` in a state between the PRs, and that state is what a stack avoids. On GitHub, merge the stack from its top PR. From the command line, use `gh stack merge` for a stack, and `gh pr merge` for a single PR.
 

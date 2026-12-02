@@ -41,8 +41,7 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## Before the merge
 
-Follow Merging in `CONTRIBUTING.md`. Ask the user before you merge, and before you change a PR body. The commands for each step:
+Follow Merging in `CONTRIBUTING.md`. Ask the user before you merge, and before you change a PR body.
 
-1. The final diff of a PR: `gh pr diff <number>`. To update a body, write it, run the cold-read check on it, then run `gh pr edit <number> --body-file <file>`.
-2. A merge on GitHub does not update the local clone. Get the landing commit of each merged PR with `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid`. Read its message with `gh api repos/{owner}/{repo}/commits/<hash> --jq .commit.message`.
-3. If a section is missing, tell the user. Do not write the PR comment without approval.
+- The final diff of a PR: `gh pr diff <number>`.
+- To update a body, write it, run the cold-read check on it, then run `gh pr edit <number> --body-file <file>`.

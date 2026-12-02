@@ -73,13 +73,11 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 
 ## Merging
 
-The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later. So check the body before the merge, and the landing commit after it.
+The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later.
 
-1. For each PR that the merge includes, compare the PR body with the final diff of that PR. Find each change that the body names and the diff does not make, and each main change of the diff that the body does not name. If they do not agree, update the body first.
-2. Merge one time: the PR, or a stack from its top PR. Do not merge the PRs of a stack one by one: GitHub then changes the base of the next PR and replays its commits.
-3. Keep the PR body as the message. If you change the message in the merge dialog, keep its Why, Breaking change and Supersedes sections.
-4. After the merge, read the message of each landing commit. It must hold the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, all PRs of the stack share one landing commit, and its message holds only the top PR.
-5. If a section is missing, write it as a comment on the PR. Do not rewrite `main` to fix the message.
+1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
+2. Do not change the message in the merge dialog. Edit the PR body instead, so that the change stays visible on the PR and the `pr-description` check runs again.
+3. Merge a stack in one operation, from its top PR. A merge of one PR at a time leaves `main` in a state between the PRs, and that state is what a stack avoids.
 
 ## Issues
 

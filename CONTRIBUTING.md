@@ -65,11 +65,23 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 - **Summary:** State what the PR does. Do not list every commit.
 - **Breaking change:** A change is breaking when the users of the project must change their files, settings or code to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
 - **Supersedes:** If the PR overturns an earlier decision, name it in this section, with the commit, PR or doc section that holds it. A `Supersedes:` line in a commit of the PR is not enough: after a squash merge, that commit is not in Git. If the PR overturns no decision, delete the section.
-- **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body.
+- **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body. The maintainer checks it again (see [Merging](#merging)).
 - **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.
   - Do not write build, test or link check results. CI shows them.
   - If you did no check beyond CI, write "None beyond CI".
   - For a visual change, attach a screenshot.
+
+## Merging
+
+The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later.
+
+1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
+2. Do not change the commit subject or message at the merge: not in the merge dialog, and not with `--subject`, `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. The subject ends with the PR number, which `trace-decision` uses to find the PR. If the message needs a change, edit the PR title or body instead, so that the change stays visible on the PR.
+3. Before you confirm the merge, make sure that the subject will be the PR title with the PR number, and the message will hold the PR body.
+   - If the merge dialog on GitHub shows the subject and the message, read them, and do not edit them.
+   - If they do not show, for example in a merge from the command line, check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
+   - If the subject, the message or the setting is wrong, or you cannot check it, stop and fix the merge settings.
+4. If several PRs must land together, use a stack of PRs. Merge the stack in one operation. Separate merges expose a state on `main` between the PRs.
 
 ## Issues
 

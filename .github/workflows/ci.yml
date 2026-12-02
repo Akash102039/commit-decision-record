@@ -114,8 +114,7 @@ jobs:
         run: test "$RESULT" = success
 
   # Runs the tests of the script that the review-design skill uses, on each OS that a contributor can use.
-  # The ruleset does not require it, so the check name can hold the OS.
-  review-design-tool:
+  review-design-tool-os:
     needs: changes
     if: needs.changes.outputs.review-design == 'true'
     strategy:
@@ -128,3 +127,14 @@ jobs:
         with:
           node-version: 22
       - run: node --test tools/review-design/fix-history.test.mjs
+
+  # The ruleset requires a check with a fixed name. The matrix job above gives one check for each OS.
+  # This job fails when a test fails on one OS. It is skipped, and counts as passed, when the script did not change.
+  review-design-tool:
+    needs: [changes, review-design-tool-os]
+    if: ${{ !cancelled() && needs.changes.outputs.review-design == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.review-design-tool-os.result }}
+        run: test "$RESULT" = success

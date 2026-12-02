@@ -65,11 +65,21 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 - **Summary:** State what the PR does. Do not list every commit.
 - **Breaking change:** A change is breaking when the users of the project must change their files, settings or code to take it. Then add `!` after the type in the title. In this section, state what breaks and how to migrate. Otherwise delete the section.
 - **Supersedes:** If the PR overturns an earlier decision, name it in this section, with the commit, PR or doc section that holds it. A `Supersedes:` line in a commit of the PR is not enough: after a squash merge, that commit is not in Git. If the PR overturns no decision, delete the section.
-- **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body.
+- **Before the merge:** Make the body agree with the final diff. A review can change the PR after you write the body. The maintainer checks it again (see [Merging](#merging)).
 - **Comment for the reviewer:** After you open the PR, add a comment. Name the main files and the files that only follow the change. Give the checks that CI does not do, with the results that you saw, for example a manual test or a measurement. Do not write a result that you did not see.
   - Do not write build, test or link check results. CI shows them.
   - If you did no check beyond CI, write "None beyond CI".
   - For a visual change, attach a screenshot.
+
+## Merging
+
+The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later. So check the body before the merge, and the landing commit after it.
+
+1. For each PR that the merge includes, compare the PR body with the final diff of that PR. Find each change that the body names and the diff does not make, and each main change of the diff that the body does not name. If they do not agree, update the body first.
+2. Merge one time: the PR, or a stack from its top PR. Do not merge the PRs of a stack one by one: GitHub then changes the base of the next PR and replays its commits.
+3. Keep the PR body as the message. If you change the message in the merge dialog, keep its Why, Breaking change and Supersedes sections.
+4. After the merge, read the message of each landing commit. It must hold the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, all PRs of the stack share one landing commit, and its message holds only the top PR.
+5. If a section is missing, write it as a comment on the PR. Do not rewrite `main` to fix the message.
 
 ## Issues
 

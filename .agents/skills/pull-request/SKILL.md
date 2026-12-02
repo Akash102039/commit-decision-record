@@ -41,9 +41,8 @@ If you have triage access or more, add labels when you open the issue or the PR 
 
 ## Before the merge
 
-Branches and PRs in `CONTRIBUTING.md` says how the PR body becomes the message of the landing commit, also in a merge of a stack.
+Follow Merging in `CONTRIBUTING.md`. Ask the user before you merge, and before you change a PR body. The commands for each step:
 
-1. For each PR that the merge includes, compare the PR body with the final diff of that PR (`gh pr diff <number>`). Find each change that the body names and the diff does not make. Find each main change of the diff that the body does not name.
-2. If a body does not agree with its diff, write a new body and run the cold-read check on it. Ask the user before you change the PR, then update it (`gh pr edit <number> --body-file <file>`).
-3. Merge one time: the PR, or the stack from its top PR. Do not merge the PRs of a stack one by one. Use the PR body as the message. The person who merges can change it. If you give a different message, keep the Why, Breaking change and Supersedes sections of the body.
-4. After the merge, get the landing commit of each merged PR from GitHub: `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid`. A merge on GitHub does not update the local clone. Read the message with `gh api repos/{owner}/{repo}/commits/<hash> --jq .commit.message`. Make sure that it holds the Why, Breaking change and Supersedes sections of its PR body. After a merge commit of a stack, all PRs of the stack have the same landing commit, and its message holds only the top PR. Then check the sections of the top PR only. If a section is missing, tell the user. Do not rewrite `main` to fix it.
+1. The final diff of a PR: `gh pr diff <number>`. To update a body, write it, run the cold-read check on it, then run `gh pr edit <number> --body-file <file>`.
+2. A merge on GitHub does not update the local clone. Get the landing commit of each merged PR with `gh pr view <number> --json mergeCommit --jq .mergeCommit.oid`. Read its message with `gh api repos/{owner}/{repo}/commits/<hash> --jq .commit.message`.
+3. If a section is missing, tell the user. Do not write the PR comment without approval.

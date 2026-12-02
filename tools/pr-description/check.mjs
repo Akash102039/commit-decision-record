@@ -4,7 +4,8 @@ Checks that a PR body gives the reason of the PR. With the merge setting PR_BODY
 becomes the message of the commit that goes into the base branch.
 
 Input: the PR body in the environment variable PR_BODY. The script takes no arguments.
-Example: PR_BODY="$(gh pr view <number> --json body --jq .body)" node tools/pr-description/check.mjs
+Example, with pr set to the PR number:
+  body="$(gh pr view "$pr" --json body --jq .body)" && PR_BODY="$body" node tools/pr-description/check.mjs
 
 The body gives a reason if it has a "Why" heading section with text, or a "Why:" line with text.
 HTML comments and lines that only name issues, for example "Closes #12", do not count.

@@ -76,7 +76,7 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later.
 
 1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
-2. Do not change the message in the merge dialog. Edit the PR body instead, so that the change stays visible on the PR and the `pr-description` check runs again.
+2. Before you confirm the merge, check that the message in the merge dialog holds the PR body. If it does not, stop, and check the merge settings in step 3 of the setup steps in `README.md`. Do not change the message in the merge dialog. Edit the PR body instead, so that the change stays visible on the PR and the `pr-description` check runs again.
 3. Merge a stack in one operation, from its top PR. A merge of one PR at a time leaves `main` in a state between the PRs, and that state is what a stack avoids.
 
 ## Issues

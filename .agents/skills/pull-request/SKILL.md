@@ -45,6 +45,4 @@ Follow Merging in `CONTRIBUTING.md`. Ask the user before you merge, and before y
 
 - The final diff of a PR: `gh pr diff <number>`.
 - To update a body, write it, run the cold-read check on it, then run `gh pr edit <number> --body-file <file>`.
-- To merge without prompts, give a merge method that the merge settings allow.
-  - A single PR: `gh pr merge <number> --squash` or `gh pr merge <number> --merge`. Without a merge method, `gh pr merge` fails in a session without prompts and does not merge.
-  - A stack: check out the branch of its top PR, then run `gh stack merge --yes --squash` or `gh stack merge --yes --merge`. Without a merge method, `gh stack merge` uses the method of your last merge. Do not give a number: `gh stack merge` reads a number first as a stack number, and a stack can have the number of a PR.
+- To merge a single PR without prompts, give a merge method that the merge settings allow: `gh pr merge <number> --squash` or `gh pr merge <number> --merge`. Without a merge method, `gh pr merge` fails in a session without prompts and does not merge.

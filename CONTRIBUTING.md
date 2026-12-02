@@ -79,9 +79,9 @@ The maintainer merges. The merge copies the PR body into the landing commit (see
 2. Do not change the commit subject or message at the merge: not in the merge dialog, and not with `--subject`, `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. The subject ends with the PR number, which `trace-decision` uses to find the PR. If the message needs a change, edit the PR title or body instead, so that the change stays visible on the PR.
 3. Before you confirm the merge, make sure that the message will hold the PR body.
    - If the merge dialog on GitHub shows the message, read it, and do not edit it.
-   - If no message shows, for example in some merges of a stack on GitHub and in each merge from the command line, check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
+   - If no message shows, for example in a merge from the command line, check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
    - If the message or the setting does not give the PR body, or you cannot check it, stop and fix the merge settings.
-4. Merge a stack in one operation. A merge of one PR at a time leaves `main` in a state between the PRs, and that state is what a stack avoids. On GitHub, merge the stack from its top PR. From the command line, use `gh stack merge` for a stack, and `gh pr merge` for a single PR.
+4. If several PRs must land together, use a stack of PRs. Merge the stack in one operation. Separate merges expose a state on `main` between the PRs.
 
 ## Issues
 

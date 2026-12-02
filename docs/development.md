@@ -36,7 +36,7 @@ Install, settings and general use are in the [README](../README.md). The rules f
 | `docs/design/` | Design docs |
 | `tools/markdown-links/` | Markdown link check (see [CI](#ci)) |
 | `tools/trace-decision/` | The script that the `trace-decision` skill runs to collect the commits of code lines (see [CI](#ci)) |
-| `tools/review-design/` | The script that the `review-design` skill runs to list the fix history of a path (see [CI](#ci)) |
+| `tools/review-design/` | The script that the `review-design` skill runs to list the landing commits that changed a path (see [CI](#ci)) |
 | `tools/pr-description/` | The optional check of the PR body (see [CI](#ci)) |
 
 ## CI

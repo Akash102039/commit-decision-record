@@ -15,24 +15,38 @@ const env = {
   GIT_COMMITTER_EMAIL: 'test@example.com',
 };
 
+// A repo whose origin/HEAD points to origin/main. See the before() hook.
 let dir;
+// A repo with no origin/HEAD.
+let noOrigin;
 let outside;
 // The subjects of the commits that changed src/long.txt, newest first.
 const longSubjects = [];
 
-function git(...args) {
-  return execFileSync('git', args, { cwd: dir, env, encoding: 'utf8' }).trim();
+function gitIn(cwd, ...args) {
+  return execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
 }
 
-function write(path, text) {
-  mkdirSync(dirname(join(dir, path)), { recursive: true });
-  writeFileSync(join(dir, path), text);
+function writeIn(cwd, path, text) {
+  mkdirSync(dirname(join(cwd, path)), { recursive: true });
+  writeFileSync(join(cwd, path), text);
 }
 
-function commit(message) {
-  git('add', '-A');
-  git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
+function commitIn(cwd, message) {
+  gitIn(cwd, 'add', '-A');
+  gitIn(cwd, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
 }
+
+function initIn(cwd) {
+  gitIn(cwd, 'init', '-q');
+  gitIn(cwd, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  gitIn(cwd, 'config', 'core.autocrlf', 'false');
+}
+
+const git = (...args) => gitIn(dir, ...args);
+const write = (path, text) => writeIn(dir, path, text);
+const commit = (message) => commitIn(dir, message);
+const merge = (branch, message) => git('-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '-m', message, branch);
 
 function run(cwd, ...args) {
   return spawnSync(process.execPath, [script, ...args], { cwd, env, encoding: 'utf8' });
@@ -40,26 +54,37 @@ function run(cwd, ...args) {
 
 before(() => {
   dir = mkdtempSync(join(tmpdir(), 'review-design-'));
+  noOrigin = mkdtempSync(join(tmpdir(), 'review-design-no-origin-'));
   outside = mkdtempSync(join(tmpdir(), 'review-design-outside-'));
-  git('init', '-q');
-  git('symbolic-ref', 'HEAD', 'refs/heads/main');
-  git('config', 'core.autocrlf', 'false');
-  write('src/a.txt', 'one\n');
+  initIn(dir);
+  write('src/a.txt', 'one\ntwo\nthree\n');
   write('src/gone.txt', 'gone\n');
   commit('feat: add a');
-  write('src/a.txt', 'one\ntwo\nthree\n');
-  commit('docs: fix a\n\nWhy: the body is not in the output');
   git('rm', '-q', 'src/gone.txt');
   commit('refactor: delete gone');
-  // A merge commit that is not the same as either parent at src/a.txt, so that Git lists it for the path.
+
+  // Pull request #7 changes src/a.txt. main changes another file meanwhile, so src/a.txt of the merge
+  // commit matches its second parent. Git leaves out such a merge commit without --first-parent.
   git('checkout', '-q', '-b', 'feature');
   write('src/a.txt', 'one\ntwo\nthree\nfour\n');
   commit('fix: add four');
+  write('src/b.txt', 'b\n');
+  commit('docs: inside the pull request');
   git('checkout', '-q', 'main');
-  write('src/a.txt', 'ONE\ntwo\nthree\n');
   write('src/other.txt', 'other\n');
-  commit('docs: upper one');
-  git('-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '-m', 'Merge pull request #7', 'feature');
+  commit('docs: other');
+  merge('feature', 'Merge pull request #7');
+
+  // Pull request #8 does not change src/a.txt, but main changes it meanwhile. The merge commit then
+  // differs from its second parent at src/a.txt, and is not a landing commit of src/a.txt.
+  git('checkout', '-q', '-b', 'unrelated');
+  write('src/c.txt', 'c\n');
+  commit('feat: add c');
+  git('checkout', '-q', 'main');
+  write('src/a.txt', 'ONE\ntwo\nthree\nfour\n');
+  commit('fix: direct push');
+  merge('unrelated', 'Merge pull request #8');
+
   // More commits than the limit that step 1 of the skill had.
   for (let i = 1; i <= 35; i++) {
     write('src/long.txt', `${i}\n`);
@@ -67,11 +92,21 @@ before(() => {
     commit(subject);
     longSubjects.unshift(subject);
   }
+
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  // A local commit that origin/main does not have.
+  write('src/a.txt', 'ONE\ntwo\nthree\nfour\nlocal\n');
+  write('src/local.txt', 'local\n');
+  commit('feat: local only');
+
+  initIn(noOrigin);
+  writeIn(noOrigin, 'x.txt', 'x\n');
+  commitIn(noOrigin, 'feat: add x');
 });
 
 after(() => {
-  rmSync(dir, { recursive: true, force: true });
-  rmSync(outside, { recursive: true, force: true });
+  for (const path of [dir, noOrigin, outside]) rmSync(path, { recursive: true, force: true });
 });
 
 // The subject of each commit line, without the hash.
@@ -82,47 +117,64 @@ function subjects(stdout) {
     .map((line) => line.replace(/^\S+ /, ''));
 }
 
-test('prints the subject and the --numstat lines of each commit that changed the path', () => {
+// The --numstat lines after the line of the commit with the subject.
+function numstat(stdout, subject) {
+  const lines = stdout.split('\n');
+  const start = lines.findIndex((line) => line.endsWith(` ${subject}`));
+  assert.notEqual(start, -1, stdout);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^[0-9a-f]{7,} /.test(line));
+  return rest.slice(0, end === -1 ? undefined : end).filter((line) => line !== '');
+}
+
+test('lists the landing commits of origin/HEAD that changed the path, with their --numstat lines', () => {
   const result = run(dir, 'src/a.txt');
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(subjects(result.stdout).sort(), [
-    'Merge pull request #7',
-    'docs: fix a',
-    'docs: upper one',
-    'feat: add a',
-    'fix: add four',
-  ]);
-  assert.match(result.stdout, /^1\t0\tsrc\/a\.txt$/m);
-  assert.match(result.stdout, /^2\t0\tsrc\/a\.txt$/m);
-  assert.doesNotMatch(result.stdout, /Why:/);
+  assert.match(result.stdout, /^--- first-parent line: origin\/main\n/);
+  assert.deepEqual(subjects(result.stdout), ['fix: direct push', 'Merge pull request #7', 'feat: add a']);
+  assert.deepEqual(numstat(result.stdout, 'fix: direct push'), ['1\t1\tsrc/a.txt']);
 });
 
-test('a merge commit stays in the list with only its subject line', () => {
+test('a merge commit whose path matches its second parent is listed, with the diff against its first parent', () => {
+  const result = run(dir, 'src');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(numstat(result.stdout, 'Merge pull request #7'), ['1\t0\tsrc/a.txt', '1\t0\tsrc/b.txt']);
+  assert.ok(!subjects(result.stdout).includes('fix: add four'), result.stdout);
+  assert.ok(!subjects(result.stdout).includes('docs: inside the pull request'), result.stdout);
+});
+
+test('a merge commit that did not change the path against its first parent is not listed', () => {
   const result = run(dir, 'src/a.txt');
-  const lines = result.stdout.split('\n');
-  const merge = lines.findIndex((line) => line.endsWith(' Merge pull request #7'));
-  assert.notEqual(merge, -1, result.stdout);
-  assert.match(lines[merge + 1], /^[0-9a-f]{7,} /, result.stdout);
+  assert.ok(!subjects(result.stdout).includes('Merge pull request #8'), result.stdout);
+});
+
+test('a commit that origin/HEAD does not have is not listed', () => {
+  const result = run(dir, 'src/a.txt');
+  assert.ok(!subjects(result.stdout).includes('feat: local only'), result.stdout);
+  const local = run(dir, 'src/local.txt');
+  assert.equal(local.status, 1);
+  assert.equal(local.stdout, '');
+  assert.match(local.stderr, /No landing commit on origin\/main changed src\/local\.txt\./);
+});
+
+test('without origin/HEAD, the script reads HEAD', () => {
+  const result = run(noOrigin, 'x.txt');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^--- first-parent line: HEAD\n/);
+  assert.deepEqual(subjects(result.stdout), ['feat: add x']);
 });
 
 test('a deleted path gives its history', () => {
   const result = run(dir, 'src/gone.txt');
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(subjects(result.stdout), ['refactor: delete gone', 'feat: add a']);
-  assert.match(result.stdout, /^0\t1\tsrc\/gone\.txt$/m);
-});
-
-test('a folder gives the commits of the files under it', () => {
-  const result = run(dir, 'src');
-  assert.equal(result.status, 0, result.stderr);
-  assert.ok(subjects(result.stdout).includes('docs: upper one'), result.stdout);
-  assert.match(result.stdout, /^1\t0\tsrc\/other\.txt$/m);
+  assert.deepEqual(numstat(result.stdout, 'refactor: delete gone'), ['0\t1\tsrc/gone.txt']);
 });
 
 test('the path starts at the repo root, also from a subfolder', () => {
   const result = run(join(dir, 'src'), 'src/a.txt');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(subjects(result.stdout).length, 5, result.stdout);
+  assert.equal(subjects(result.stdout).length, 3, result.stdout);
 });
 
 test('the script reads the whole history, with no limit', () => {
@@ -135,7 +187,7 @@ test('a path that no commit changed is an error', () => {
   const result = run(dir, 'src/missing.txt');
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /No commit changed src\/missing\.txt\. Check the path\./);
+  assert.match(result.stderr, /No landing commit on origin\/main changed src\/missing\.txt\. Check the path\./);
 });
 
 test('a path from the current folder, not from the repo root, is an error', () => {

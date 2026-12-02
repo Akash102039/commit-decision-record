@@ -77,10 +77,10 @@ The maintainer merges. The merge copies the PR body into the landing commit (see
 
 1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
 2. Do not change the commit subject or message at the merge: not in the merge dialog, and not with `--subject`, `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. The subject ends with the PR number, which `trace-decision` uses to find the PR. If the message needs a change, edit the PR title or body instead, so that the change stays visible on the PR.
-3. Before you confirm the merge, make sure that the message will hold the PR body.
-   - If the merge dialog on GitHub shows the message, read it, and do not edit it.
-   - If no message shows, for example in a merge from the command line, check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
-   - If the message or the setting does not give the PR body, or you cannot check it, stop and fix the merge settings.
+3. Before you confirm the merge, make sure that the subject will be the PR title with the PR number, and the message will hold the PR body.
+   - If the merge dialog on GitHub shows the subject and the message, read them, and do not edit them.
+   - If they do not show, for example in a merge from the command line, check the merge settings instead (see [Merge settings in docs/development.md](docs/development.md#merge-settings)).
+   - If the subject, the message or the setting is wrong, or you cannot check it, stop and fix the merge settings.
 4. If several PRs must land together, use a stack of PRs. Merge the stack in one operation. Separate merges expose a state on `main` between the PRs.
 
 ## Issues

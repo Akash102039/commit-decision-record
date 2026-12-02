@@ -45,4 +45,3 @@ Follow Merging in `CONTRIBUTING.md`. Ask the user before you merge, and before y
 
 - The final diff of a PR: `gh pr diff <number>`.
 - To update a body, write it, run the cold-read check on it, then run `gh pr edit <number> --body-file <file>`.
-- Before a merge from the command line, check the merge settings with the command in Merge settings in `docs/development.md`.

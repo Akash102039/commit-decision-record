@@ -32,10 +32,10 @@ This file gives the rules for commits, pull requests (PRs) and issues. People an
 
 [- optional list of the changes, for large commits]
 
-Why: <the reason>                           (only when the diff does not show the reason)
-Rejected: <alternative> — <why not>         (one line for each alternative that you considered)
-Cost: <a downside of the chosen option>     (one line for each known downside that you accept)
-Evidence: <a fact that supports Why>        (only when a fact outside the diff and CI supports Why)
+Why: <the reason>                       (only when the diff does not show the reason)
+Rejected: <alternative> — <why not>     (one line for each alternative that you considered)
+Cost: <a downside of the chosen option> (one line for each known downside that you accept)
+Evidence: <a fact that supports Why>    (only when a fact outside the diff and CI supports Why)
 
 BREAKING CHANGE: <what breaks and how to migrate>   (use with `!` after the type)
 ```
@@ -52,6 +52,15 @@ BREAKING CHANGE: <what breaks and how to migrate>   (use with `!` after the type
 - `Cost` gives a downside that the chosen option keeps. A later reader then knows that the downside was accepted and not missed. To remove an accepted downside, first overturn the decision.
 - Write each fact in one field only. A common mistake is to give the reason against an alternative in `Why` and again in `Rejected`. Another is to give a downside of the chosen option in `Why` and not in `Cost`.
 - For an overturned decision, give a `Rejected` line that says why the change does not keep it.
+- In a PR body, the reason follows these rules:
+  - Each statement needs a source that supports all of it, and ends with one source mark:
+    - A link, when a public source supports the statement.
+    - The GitHub account of the decision maker, for example `(@octocat)`, only when the words of that person in the conversation are the only source.
+    - `(agent)`, only for the reason that an agent wrote when it made the choice with no person in the session.
+  - A `Rejected` line needs a source that shows that the decision maker did not take the option, and the reason. A `Cost` line needs a source that shows that the decision maker accepted the downside. A condition (`— holds while <condition>`) needs a source that says that the reason holds only under it.
+  - A statement that only the conversation supports uses the words of the decision maker. This also applies to the Rejected and Costs of an issue that an agent drafted. The `pull-request` skill gives the steps.
+  - A field with no source has no line and no note.
+  - No statement repeats what the diff shows. The Summary of the PR gives what the PR changes.
 - For the PR body format, see [Pull requests](#pull-requests).
 
 ## Text for outside readers
@@ -82,6 +91,8 @@ Use [.github/pull_request_template.md](.github/pull_request_template.md). The PR
 The maintainer merges. The merge copies the PR body into the landing commit (see [Branches and PRs](#branches-and-prs)), and nobody can change that commit later.
 
 1. For each PR that the merge includes, read the PR body and the final diff. The body must give the reason of the PR, and it must agree with the diff. If the body is wrong, edit the body before the merge.
+   - Make sure that a review checked the sources of the final `Why`. If a statement or its source changed after the review, check that statement again.
+   - A statement with a GitHub account or `(agent)` has no source that you can see. Accept it, or ask for a change.
 2. Do not change the commit subject or message at the merge: not in the merge dialog, and not with `--subject`, `--body`, `--body-file` or **Edit commit message** of `gh pr merge`. The subject ends with the PR number, which `trace-decision` uses to find the PR. If the message needs a change, edit the PR title or body instead, so that the change stays visible on the PR.
 3. Before you confirm the merge, make sure that the subject will be the PR title with the PR number, and the message will hold the PR body. GitHub wraps the lines of the PR body at 72 characters. This is not a change of the message.
    - If the merge dialog on GitHub shows the subject and the message, read them, and do not edit them.
@@ -122,3 +133,6 @@ AI assistants search history with the skill `trace-decision`. They use it only w
 | `Design: <doc>#<section>` line in the commit body | Nobody can change the line after the commit, but a heading can change, so the link breaks. A comment next to the code links the design section, and anybody can fix the comment when the heading changes. Without a comment link, the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill goes from the lines to their commits |
 | Do not repeat in the commit body a reason that a doc gives | A commit body is dated history and does not change. The doc gives the current reason, so the two do not compete. [Message format](#message-format) gives the commit body the `Rejected` and `Cost` fields, and the [`trace-decision`](.agents/skills/trace-decision/SKILL.md) skill reads them there |
 | A `Supersedes` field or section that names the overturned decision | The author must know that the change overturns a decision, so a missing field can also mean that the author did not notice. The docs give only the current decision, so a reader does not need a marker to avoid an old decision. A `Rejected` line says why the change does not keep the earlier approach |
+| A `Rejected` line with no reason, for an option that the decision maker rejected without a reason | A later reader cannot judge if the rejection still holds. The line does not stop a later proposal of the option. An agent can also read it as a ban, and then not take the option when nothing stands against it any more |
+| The decision maker approves each reason that an agent drafted | A person often accepts a wrong reason that an AI proposes. The reason then looks like a reason of the person |
+| Only statements with a public link | The reasons that the decision maker gives in the conversation get lost |

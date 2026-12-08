@@ -12,9 +12,23 @@ Docs show only the current state (see Current state only in `docs/doc-rules.md`)
 ## Steps
 
 1. **Read the current docs first.** Look at the reason, the accepted costs and the rejected options next to the decision. These usually answer the question.
-2. **Find the history of a doc section:** Run each command below two times. First add `--first-parent origin/HEAD` after `git log`, to find the landing commits on the default branch. Without a ref, Git starts from the current branch. Then run it without them, to find the commits inside a pull request.
+2. **Find the history of a doc section:** Find the section's line range in the same revision that starts the log. The section ends before the next `##` heading or at the end of the file. Use `origin/HEAD` with `--first-parent` for landing commits and `HEAD` for commits on the current branch.
    ```bash
-   git log --format='%h %ad %s' --date=short -L '/^## Modules/,/^## /:docs/design/architecture.md'
+   section_history() {
+     ref=$1 file=$2 heading=$3
+     shift 3
+     range=$(git show "$ref:$file" | awk -v heading="$heading" '
+       !start && $0 == heading { start = NR; next }
+       start && /^## / { end = NR - 1; exit }
+       END {
+         if (!start) exit 1
+         printf "%d,%d", start, (end ? end : NR)
+       }
+     ') || return 1
+     git log "$ref" "$@" --format='%h %ad %s' --date=short -L "$range:$file"
+   }
+   section_history origin/HEAD docs/design/architecture.md '## Modules' --first-parent
+   section_history HEAD docs/design/architecture.md '## Modules'
    ```
    If the heading changed or the section moved, search for a phrase in all files. Replace `<phrase>` with a quoted sentence from the section. `:(top)` makes the path start at the repo root:
    ```bash
